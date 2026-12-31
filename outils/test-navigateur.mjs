@@ -2,6 +2,7 @@
 //   1. ajout, suppression, annulation (4 cas recalculés à la main)   2. toute la grille
 //   3. donnée manquante   4. persistance   5. remise à zéro manuelle   6. minuit (fausse horloge)
 //   7. dépense, presse-papiers, affichage 375 px, thème sombre, hors ligne, réseau, console, stockage indisponible
+//   13. recherche et gestes : tenir pour effacer, tirer la feuille, lire la courbe, « Réduire les animations »
 // Lancer : node outils/test-navigateur.mjs   (captures d'écran dans outils/captures/)
 //
 // Accès de test : les totaux à pleine précision sont lus dans les attributs data-total de l'interface
@@ -69,6 +70,11 @@ async function ajouter(page, id, q) {
   if (await al.locator(".quantites").isHidden()) await toucher(al.locator(".al-nom"));
   // Boutons de l'unité de l'aliment (pas les boutons de grammes d'un aliment en pièces).
   await toucher(al.locator(`.q[data-q="${q}"]:not([data-unite])`));
+}
+// La feuille se referme en glissant : on attend la fin du mouvement.
+async function fermer(page) {
+  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await page.locator("#feuille").waitFor({ state: "hidden" });
 }
 const annulerToast = (page) => toucher(page.locator('#toast.visible [data-act="annuler"]'));
 // Totaux du Bilan à pleine précision : { cle: { total, incomplet } }.
@@ -280,10 +286,10 @@ console.log("\n3. Donnée manquante");
   const lc = page.locator('#feuille .fiche-ligne[data-cle="vitC"]');
   verif((await lc.textContent()).includes("non disponible"), "fiche : vitamine C « non disponible »");
   verif((await page.locator('#feuille .fiche-ligne[data-cle="energie"]').textContent()).includes("Ciqual 28302"), "fiche : provenance Ciqual 28302");
-  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await fermer(page);
   await toucher(page.locator('.al-info[data-id="avocat"]'));
   verif((await page.locator('#feuille .fiche-ligne[data-cle="vitC"]').textContent()).includes("traces"), "fiche avocat : vitamine C « traces » signalée telle quelle");
-  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await fermer(page);
   verif(await page.locator("#feuille").isHidden(), "fiche refermée");
   await ctx.close();
 }
@@ -417,7 +423,7 @@ console.log("\n7a. Calcul de la dépense");
   // Salle (80 kg) : séries × 1 min d'effort / 60 × (6,0 − 1,5) × 80 = 6 kcal par série ; durée affichée 5 min par série.
   // Développé couché 2 + pec fly 3 + élévations latérales aux haltères 3 = 8 séries → 48 kcal, ~40 min.
   const total = page.locator("#salle-total");
-  verif((await total.textContent()).includes("Aucun exercice") && (await page.locator('[data-act="tout-decocher"]').count()) === 0, "aucun exercice coché : pas de bouton « Tout décocher »");
+  verif((await total.textContent()).includes("Touche les exercices faits") && (await page.locator('[data-act="tout-decocher"]').count()) === 0, "aucun exercice coché : pas de bouton « Tout décocher »");
   for (const id of ["developpe_couche", "pec_fly", "elevation_halteres"]) await toucher(page.locator(`[data-act="exercice"][data-id="${id}"]`));
   verif(proche(await dep(), 2681.5833333333333 + 228.16 + 48), "3 exercices, 8 séries : + 48 kcal");
   verif((await total.getAttribute("data-series")) === "8" && proche(Number(await total.getAttribute("data-kcal")), 48) && (await total.textContent()).includes("3 exercices · 8 séries · ~40 min · +48 kcal"), "total affiché : 3 exercices · 8 séries · ~40 min · +48 kcal", await total.textContent());
@@ -531,7 +537,7 @@ console.log("\n7d. Thème sombre");
   await ajouter(page, "kiwi_jaune", 2);
   await ajouter(page, "lapin", 300);
   const fond = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  verif(fond === "rgb(22, 21, 20)", "fond sombre appliqué", fond);
+  verif(fond === "rgb(0, 0, 0)", "fond sombre appliqué", fond);
   await onglet(page, "bilan");
   await ctx.close();
 }
@@ -594,7 +600,7 @@ console.log("\n7f. Unités d'affichage, teneurs brutes, textes visibles");
   const fiche = async (id, cle) => {
     await toucher(page.locator(`.al-info[data-id="${id}"]`));
     const t = await page.locator(`#feuille .fiche-ligne[data-cle="${cle}"] .fiche-100`).evaluate((el) => el.firstChild.textContent);
-    await toucher(page.locator('#feuille [data-act="fermer"]'));
+    await fermer(page);
     return t;
   };
   const f = async (id, cle, attendu, msg) => {
@@ -627,7 +633,7 @@ console.log("\n7f. Unités d'affichage, teneurs brutes, textes visibles");
   for (const al of FOODS.aliments) {
     await toucher(page.locator(`.al-info[data-id="${al.id}"]`));
     await controler(`fiche ${al.id}`);
-    await toucher(page.locator('#feuille [data-act="fermer"]'));
+    await fermer(page);
   }
   // Nutriments retirés de la liste : aucune ligne, aucun nom visible dans le Bilan, l'en-tête et les fiches.
   const RETIRES = ["sucres", "amidon", "fibres", "ags", "agmi", "agpi", "cholesterol", "retinol", "betacarotene", "folatesNat", "acideFolique", "iode", "sel"];
@@ -642,7 +648,7 @@ console.log("\n7f. Unités d'affichage, teneurs brutes, textes visibles");
   await toucher(page.locator('.al-info[data-id="pain_complet"]'));
   const nomsFiche = await page.locator("#feuille .fiche-nom").allTextContents();
   verif(nomsFiche.length === FOODS.nutriments.length && !NOMS_RETIRES.some((n) => nomsFiche.join("|").includes(n)), "fiche : seulement les nutriments suivis");
-  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await fermer(page);
   verif(problemes.length === 0, `5 onglets et ${FOODS.aliments.length} fiches : aucune clé technique, aucun nombre à point décimal`, problemes.slice(0, 6).join(" ; "));
   verif(!(await page.locator("#vue-bilan").textContent()).includes("Pour éditer ce fichier"), "Bilan : le champ « format » de references.json n'est pas affiché");
   await ctx.close();
@@ -690,7 +696,7 @@ console.log("\n7h. Saisie au clavier (pas, distance, poids), zoom au double touc
   verif((await page.locator("#p-brouillon-err").textContent()).includes("entre 30 et 300") && (await etatStocke(page)).pesees[0].kg === 81.6, "poids 25 kg refusé : message, pesée inchangée");
   // Police des champs ≥ 16 px (sinon iOS zoome) et pas de zoom au double toucher.
   const polices = await page.locator("input").evaluateAll((els) => els.map((e) => parseFloat(getComputedStyle(e).fontSize)));
-  verif(polices.length === 3 + FOODS.aliments.length && polices.every((t) => t >= 16), `police des ${polices.length} champs (pas, km, poids et grammes de chaque aliment) ≥ 16 px`);
+  verif(polices.length === 4 + FOODS.aliments.length && polices.every((t) => t >= 16), `police des ${polices.length} champs (recherche, pas, km, poids et grammes de chaque aliment) ≥ 16 px`);
   const touch = await page.evaluate(() => ({
     html: getComputedStyle(document.documentElement).touchAction,
     boutons: [...document.querySelectorAll("button, input, summary")].filter((e) => getComputedStyle(e).touchAction !== "manipulation").length,
@@ -747,7 +753,7 @@ for (const theme of ["clair", "sombre"]) {
   await onglet(page, "aliments");
   await toucher(page.locator('.al-info[data-id="oeuf"]'));
   await capture("fiche");
-  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await fermer(page);
   await onglet(page, "journal");
   await toucher(page.locator('[data-act="raz"]'));
   await capture("confirmation");
@@ -900,7 +906,7 @@ console.log("\n10. Explications des nutriments (Bilan, vue Jour)");
   // Sans pesée : la ligne du jour de la feuille montre « — » pour une référence qui dépend du poids.
   await toucher(page.locator('#vue-bilan .nut-zone[data-cle="proteines"]'));
   verif((await page.locator("#feuille .explication-jour .nut-ref").first().textContent()).includes("—"), "sans pesée : référence « — » dans la feuille, comme dans le Bilan");
-  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await fermer(page);
   await peser(page, 80);
   await onglet(page, "bilan");
   verif((await page.locator('#vue-bilan [aria-label="Explication : Potassium"][role="button"]').count()) === 1, "ligne du potassium : role=button, libellé « Explication : Potassium »");
@@ -933,7 +939,7 @@ console.log("\n10. Explications des nutriments (Bilan, vue Jour)");
     if (r.sections.some(([k, , p]) => !p.trim() || p !== ex[k])) erreurs.push(`${cle} : texte vide ou différent du fichier`);
     if (r.sources.length !== ex.sources.length || !ex.sources.every((k, i) => r.sources[i].includes(EX.sources[k].titre) && r.sources[i].includes(EX.sources[k].url))) erreurs.push(`${cle} : sources`);
     if (r.avertissement !== EX.avertissement) erreurs.push(`${cle} : avertissement`);
-    await toucher(page.locator('#feuille [data-act="fermer"]'));
+    await fermer(page);
     if (!(await f.isHidden())) erreurs.push(`${cle} : la feuille ne se ferme pas`);
   }
   verif(erreurs.length === 0, `${cles.length} lignes (34 nutriments + 2 rapports) : feuille ouverte, ligne du jour identique au Bilan, 5 sections dans l'ordre, sources, avertissement, fermeture`, erreurs.slice(0, 5).join(" ; "));
@@ -945,7 +951,7 @@ console.log("\n10. Explications des nutriments (Bilan, vue Jour)");
   await page.locator('#vue-bilan .nut-zone[data-cle="fer"]').focus();
   await page.keyboard.press("Enter");
   verif((await page.locator("#feuille h2").textContent()) === "Fer", "Entrée sur la ligne du fer ouvre son explication");
-  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  await fermer(page);
   await toucher(page.locator('#vue-bilan .nut-zone[data-cle="potassium"]'));
   await page.screenshot({ path: join(captures, "clair-explication.png") });
   await ctx.close();
@@ -1120,7 +1126,7 @@ console.log("\n12. Audit : tomates, références sur l'énergie mangée, cuisson
     await toucher(page.locator(`.al-info[data-id="${id}"]`));
     const t = await page.locator("#feuille").textContent();
     const vals = Object.fromEntries(await page.locator("#feuille .fiche-ligne").evaluateAll((l) => l.map((x) => [x.dataset.cle, x.querySelector(".fiche-100").firstChild.textContent])));
-    await toucher(page.locator('#feuille [data-act="fermer"]'));
+    await fermer(page);
     return { t, vals };
   };
   const cu = await fiche("cuisse_poulet");
@@ -1146,6 +1152,99 @@ console.log("\n12. Audit : tomates, références sur l'énergie mangée, cuisson
   const vc = page.locator('#vue-bilan .ligne-nut[data-cle="vitC"]');
   await toucher(vc.locator('[data-act="manquants"]'));
   verif((await vc.locator(".manquants").textContent()).includes("aliment supprimé (ancien_pain)") && (await page.locator('#vue-bilan .ligne-nut[data-cle="energie"]').getAttribute("data-incomplet")) === "1", "aliment supprimé : totaux « incomplet », « aliment supprimé (ancien_pain) » nommé");
+  await ctx.close();
+}
+
+console.log("\n13. Recherche et gestes");
+{
+  const { ctx, page } = await nouveauContexte();
+  await ouvrir(page);
+  const vus = () => page.locator(".aliment:visible .al-texte").allTextContents();
+  await toucher(page.locator('.cat-tete[data-cat="Viandes et poissons"]')); // repliée : la recherche doit quand même y trouver l'œuf
+  await toucher(page.locator('[data-act="chercher"]'));
+  await page.locator("#cherche").fill("pois");
+  verif((await vus()).join() === "Petits pois carottes U BIO (surgelés)", "recherche « pois » : seulement les petits pois carottes", (await vus()).join());
+  await page.locator("#cherche").fill("oeuf");
+  verif((await vus()).join() === "Œuf dur", "recherche « oeuf » : Œuf dur, même dans une catégorie repliée", (await vus()).join());
+  await page.locator("#cherche").fill("zzz");
+  verif((await vus()).length === 0 && (await page.locator("#cherche-rien").isVisible()), "recherche sans résultat : message");
+  await toucher(page.locator('[data-act="chercher"]'));
+  const enViandes = FOODS.aliments.filter((a) => a.categorie === "Viandes et poissons").length;
+  verif((await vus()).length === FOODS.aliments.length - enViandes, "recherche fermée : tout revient, la catégorie repliée le reste");
+  await toucher(page.locator('.cat-tete[data-cat="Viandes et poissons"]'));
+
+  await ajouter(page, "oeuf", 2);
+  await page.waitForFunction(() => document.querySelector("#e-kcal").textContent === "134");
+  verif((await page.locator(".vol").count()) <= 1, "le total affiché arrive exactement à 134 kcal");
+  await onglet(page, "journal");
+  const tenir = async (ms) => {
+    const r = await page.locator('[data-act="raz"]').boundingBox();
+    await page.mouse.move(r.x + r.width / 2, r.y + r.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(ms);
+    await page.mouse.up();
+  };
+  await page.locator('[data-act="raz"]').scrollIntoViewIfNeeded();
+  await tenir(300);
+  verif((await page.locator(".j-ligne").count()) === 1 && (await page.locator("#feuille").isVisible()), "remise à zéro relâchée trop tôt : rien d'effacé, la confirmation s'ouvre");
+  await fermer(page);
+  await tenir(1100);
+  verif((await page.locator(".j-ligne").count()) === 0 && (await page.locator("#feuille").isHidden()) && (await histoStocke(page)).at(-1).motif === "manuel", "remise à zéro tenue : journal vidé, journée archivée, pas de confirmation");
+  await annulerToast(page);
+  verif((await page.locator(".j-ligne").count()) === 1, "« Annuler » rend la journée");
+
+  // Tirer la feuille : vrai glissement du doigt.
+  const cdp = await ctx.newCDPSession(page);
+  const glisser = async (y0, y1) => {
+    const pt = (y) => [{ x: 195, y }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: pt(y0) });
+    for (let i = 1; i <= 8; i++) {
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: pt(y0 + ((y1 - y0) * i) / 8) });
+      await page.waitForTimeout(25);
+    }
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await page.waitForTimeout(450);
+  };
+  await onglet(page, "aliments");
+  await toucher(page.locator('.al-info[data-id="oeuf"]'));
+  await page.waitForTimeout(500);
+  await glisser(600, 420);
+  verif((await page.locator("#feuille").isVisible()) && (await page.locator("#feuille").evaluate((f) => f.scrollTop)) > 50, "glisser vers le haut : la feuille défile");
+  await page.locator("#feuille").evaluate((f) => (f.scrollTop = 0));
+  await glisser(200, 240);
+  verif((await page.locator("#feuille").isVisible()) && (await page.locator("#feuille").evaluate((f) => f.getBoundingClientRect().bottom)) === 844, "tirée un peu : la feuille revient en place");
+  await glisser(200, 480);
+  verif((await page.locator("#feuille").isHidden()) && (await page.locator("#voile").isHidden()), "tirée vers le bas : la feuille se ferme");
+
+  // Courbe : la bulle donne la pesée la plus proche du doigt.
+  await page.evaluate(() => {
+    const e = JSON.parse(localStorage.getItem("suivi-nutrition-v1"));
+    e.pesees = [{ date: "2026-10-05", kg: 81.6 }, { date: "2026-10-12", kg: 81.1 }, { date: "2026-10-19", kg: 80.4 }];
+    localStorage.setItem("suivi-nutrition-v1", JSON.stringify(e));
+  });
+  await page.reload();
+  await page.locator(".aliment").first().waitFor({ state: "attached" });
+  await onglet(page, "poids");
+  await page.locator(".courbe").scrollIntoViewIfNeeded();
+  const r = await page.locator(".courbe").boundingBox();
+  await page.mouse.move(r.x + r.width * 0.55, r.y + r.height / 2);
+  await page.mouse.down();
+  verif((await page.locator(".bulle").textContent()) === "12/10/26 · 81,1 kg", "courbe : la bulle montre la pesée du milieu", await page.locator(".bulle").textContent());
+  await page.mouse.move(r.x + r.width - 4, r.y + r.height / 2, { steps: 4 });
+  verif((await page.locator(".bulle").textContent()) === "19/10/26 · 80,4 kg", "courbe : elle suit le doigt jusqu'à la dernière");
+  await page.mouse.up();
+  verif(await page.locator(".bulle").isHidden(), "courbe : la bulle disparaît quand on lâche");
+  await ctx.close();
+}
+{
+  // « Réduire les animations » : tout marche, sans mouvement.
+  const { ctx, page } = await nouveauContexte({ reducedMotion: "reduce" });
+  await ouvrir(page);
+  await ajouter(page, "oeuf", 2);
+  verif((await page.locator("#e-kcal").textContent()) === "134" && (await page.locator(".vol").count()) === 0, "animations réduites : total immédiat, rien ne vole");
+  await toucher(page.locator('.al-info[data-id="oeuf"]'));
+  await toucher(page.locator('#feuille [data-act="fermer"]'));
+  verif(await page.locator("#feuille").isHidden(), "animations réduites : la feuille se ferme aussitôt");
   await ctx.close();
 }
 

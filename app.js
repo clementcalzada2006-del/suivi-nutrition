@@ -22,7 +22,10 @@ const CHAMPS = {
   km: { min: 0, max: 300 },
   poids: { min: 30, max: 300 },
 };
-const CROIX = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>';
+const icone = (dessin, classe = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"${classe && ` class="${classe}"`}>${dessin}</svg>`;
+const CROIX = icone('<path d="M6 6l12 12M18 6L6 18"/>');
+const INFO = icone('<circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5M12 7.6v.1"/>');
+const COCHE = icone('<path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/>');
 
 const ui = { bilanVue: "jour", lundi: null, saisie: {}, onglet: "aliments", replies: new Set(), ouvert: null, poids: null, manquantsOuverts: new Set(), presse: "" };
 
@@ -47,6 +50,7 @@ async function demarrer() {
   rafraichir();
 
   document.addEventListener("click", surClic);
+  brancherGestes();
   // Champs : enregistrement au « change » (perte du focus ou Entrée) ; Entrée ferme le clavier.
   document.addEventListener("change", (e) => e.target.dataset?.champ && surSaisie(e.target));
   document.addEventListener("keydown", (e) => e.key === "Enter" && e.target.dataset?.champ && e.target.blur());
@@ -90,6 +94,68 @@ function verifierJour(afficher = true) {
     cacherToast(); // un « Annuler » de la veille ne doit pas agir sur la nouvelle journée
     rafraichir();
   }
+}
+
+// ---------- Mouvement ----------
+// Un mouvement répond à un geste et ne remplace jamais l'action : l'état change d'abord, l'animation suit.
+
+const calme = () => matchMedia("(prefers-reduced-motion: reduce)").matches; // réglage « Réduire les animations »
+const SORTIE = "cubic-bezier(0.2, 0.8, 0.2, 1)";
+
+// Déplie ou replie un bloc en douceur ; repartir dans l'autre sens en cours de route ne saute pas.
+function deplier(zone, ouvrir, anime = true) {
+  const avant = zone.hidden ? 0 : zone.offsetHeight;
+  zone.mouvement?.cancel();
+  zone.hidden = false;
+  if (!anime || calme()) return void (zone.hidden = !ouvrir);
+  const cadre = (h, opacity) => ({ height: `${h}px`, opacity, overflow: "hidden" });
+  zone.mouvement = zone.animate([cadre(avant, ouvrir ? 0 : 1), cadre(ouvrir ? zone.offsetHeight : 0, ouvrir ? 1 : 0)], { duration: 300, easing: SORTIE });
+  zone.mouvement.onfinish = () => (zone.hidden = !ouvrir);
+}
+
+// L'écran vient d'être redessiné dans son nouvel état : on remet l'ancien un instant pour que la transition CSS se joue.
+function rejouer(el, ancien, nouveau) {
+  ancien(el);
+  void el.offsetWidth;
+  nouveau(el);
+}
+
+// Le nombre défile de l'ancienne valeur à la nouvelle. data-total porte tout de suite la valeur exacte.
+function compter(el, vers, unite) {
+  const de = Number(el.dataset.total);
+  el.dataset.total = String(vers);
+  const tour = (el.tour = (el.tour || 0) + 1); // un nouvel ajout remplace le défilement en cours
+  if (de === vers || calme()) return void (el.textContent = C.formater(vers, unite));
+  const debut = performance.now();
+  const pas = () => {
+    if (el.tour !== tour) return;
+    const k = Math.min(1, (performance.now() - debut) / 500);
+    el.textContent = C.formater(k === 1 ? vers : de + (vers - de) * (1 - (1 - k) ** 3), unite);
+    if (k < 1) requestAnimationFrame(pas);
+  };
+  pas();
+}
+
+// L'emoji de l'aliment file du bouton touché jusqu'à l'onglet Journal.
+function envoler(bouton, emoji) {
+  if (!bouton || calme()) return;
+  const but = $('.onglets [data-onglet="journal"] svg');
+  const centre = (el) => ((r) => [r.left + r.width / 2 - 24, r.top + r.height / 2 - 24])(el.getBoundingClientRect());
+  const [x0, y0] = centre(bouton), [x1, y1] = centre(but);
+  const cx = x0 + (x1 - x0) * 0.4, cy = Math.min(y0, y1) - 70;
+  const vol = document.createElement("span");
+  vol.className = "vol";
+  vol.setAttribute("aria-hidden", "true");
+  vol.textContent = emoji;
+  document.body.append(vol);
+  const images = Array.from({ length: 17 }, (_, i) => {
+    const k = i / 16, u = 1 - k;
+    return { transform: `translate(${u * u * x0 + 2 * u * k * cx + k * k * x1}px, ${u * u * y0 + 2 * u * k * cy + k * k * y1}px) scale(${1 - 0.6 * k * k})`, opacity: k === 1 ? 0.3 : 1 };
+  });
+  vol.animate(images, { duration: 600, easing: "cubic-bezier(0.45, 0, 0.55, 1)" }).onfinish = () => {
+    vol.remove();
+    but.animate([{ transform: "none" }, { transform: "scale(1.28)" }, { transform: "none" }], { duration: 320, easing: SORTIE });
+  };
 }
 
 // ---------- Calculs du moment ----------
@@ -160,11 +226,12 @@ function surSaisie(input) {
 // ---------- Onglets ----------
 
 function allerOnglet(nom, haut = true) {
+  const deja = ui.onglet === nom; // retoucher l'onglet ouvert remonte en douceur
   ui.onglet = nom;
   for (const o of ONGLETS) $(`#vue-${o}`).hidden = o !== nom;
   document.querySelectorAll(".onglets button").forEach((b) => b.setAttribute("aria-current", b.dataset.onglet === nom ? "page" : "false"));
   history.replaceState(null, "", "#" + nom);
-  if (haut) window.scrollTo(0, 0);
+  if (haut) window.scrollTo({ top: 0, behavior: deja && !calme() ? "smooth" : "instant" });
 }
 
 // ---------- En-tête ----------
@@ -172,8 +239,7 @@ function allerOnglet(nom, haut = true) {
 function rendreEntete({ t, dep }) {
   const pose = (id, cle, unite) => {
     const el = $(id);
-    el.textContent = C.formater(t[cle].total, unite);
-    el.dataset.total = String(t[cle].total);
+    compter(el, t[cle].total, unite);
     el.classList.toggle("est-incomplet", t[cle].incomplet);
   };
   pose("#e-kcal", "energie", "kcal");
@@ -183,10 +249,9 @@ function rendreEntete({ t, dep }) {
   $("#e-depense").textContent = dep ? `/ ${C.formater(dep.total, "kcal")} estimées` : "";
   const cles = ["energie", "proteines", "glucides", "lipides"];
   $("#e-incomplet").hidden = !cles.some((c) => t[c].incomplet);
-  const e = $("#entete");
-  e.classList.remove("pulse");
-  void e.offsetWidth; // relance l'animation
-  e.classList.add("pulse");
+  const part = dep ? Math.min(100, (t.energie.total / dep.total) * 100) : 0;
+  $("#e-anneau").style.strokeDashoffset = 100 - part;
+  $("#e-anneau").classList.toggle("nul", part === 0);
 }
 
 // ---------- Aliments ----------
@@ -201,7 +266,42 @@ function rendreAliments() {
         <div class="cat-corps">${als.map(htmlAliment).join("")}</div></section>`;
     })
     .join("");
-  $("#vue-aliments").innerHTML = RAPPEL.replace("RAPPEL_ID", "rappel-aliments") + html;
+  $("#vue-aliments").innerHTML = `<div class="titre-rang"><h2 class="titre">Aliments</h2>
+      <div class="cherche" role="search"><button data-act="chercher" aria-label="Chercher un aliment" aria-expanded="false">${icone('<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L20 20"/>', "c-loupe")}${icone('<path d="M6 6l12 12M18 6L6 18"/>', "c-croix")}</button>
+        <input id="cherche" type="search" enterkeyhint="search" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="Chercher un aliment" aria-label="Chercher un aliment"></div></div>
+    ${RAPPEL.replace("RAPPEL_ID", "rappel-aliments")}${html}<p id="cherche-rien" class="vide" role="status" hidden>Aucun aliment ne correspond.</p>`;
+}
+
+// Recherche : la loupe s'élargit en champ ; les aliments se filtrent à chaque lettre, sans tenir compte des accents.
+function basculerRecherche(ouvrir) {
+  $(".titre-rang").classList.toggle("ouvert", ouvrir);
+  const b = $('[data-act="chercher"]');
+  b.setAttribute("aria-expanded", String(ouvrir));
+  b.setAttribute("aria-label", ouvrir ? "Fermer la recherche" : "Chercher un aliment");
+  const champ = $("#cherche");
+  if (ouvrir) return champ.focus();
+  champ.blur();
+  champ.value = "";
+  filtrer("");
+}
+
+const sansAccent = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/œ/g, "oe");
+function filtrer(texte) {
+  const mots = sansAccent(texte).split(/\s+/).filter(Boolean);
+  let trouves = 0;
+  for (const cat of document.querySelectorAll(".categorie")) {
+    let n = 0;
+    for (const el of cat.querySelectorAll(".aliment")) {
+      const nom = sansAccent(parId[el.dataset.id].nom);
+      el.hidden = !mots.every((m) => nom.includes(m));
+      if (!el.hidden) n++;
+    }
+    cat.hidden = n === 0;
+    // Une catégorie repliée s'ouvre le temps de la recherche.
+    cat.querySelector(".cat-corps").hidden = !mots.length && cat.querySelector(".cat-tete").getAttribute("aria-expanded") === "false";
+    trouves += n;
+  }
+  $("#cherche-rien").hidden = trouves > 0;
 }
 
 // Rappel du lundi : une pesée par semaine, le lundi matin. Un toucher mène à l'onglet Poids.
@@ -236,9 +336,9 @@ function htmlAliment(a) {
       <button class="al-nom" data-act="aliment" data-id="${a.id}" aria-expanded="false">
         <span class="emoji" aria-hidden="true">${a.icone}</span><span class="al-texte">${esc(a.nom)}${a.a_confirmer ? ' <span class="badge">à confirmer</span>' : ""}</span>
       </button>
-      <button class="al-info" data-act="fiche" data-id="${a.id}" aria-label="Fiche : ${esc(a.nom)}">i</button>
+      <button class="al-info" data-act="fiche" data-id="${a.id}" aria-label="Fiche : ${esc(a.nom)}">${INFO}</button>
     </div>
-    <div class="quantites" hidden>${panneau}</div>
+    <div class="quantites" hidden><div class="q-corps">${panneau}</div></div>
   </div>`;
 }
 
@@ -251,17 +351,18 @@ function selecteurTaille(a) {
 
 function basculerAliment(id) {
   const el = $(`.aliment[data-id="${id}"]`);
-  const ouvrir = el.querySelector(".quantites").hidden;
-  document.querySelectorAll(".aliment").forEach((x) => {
-    x.querySelector(".quantites").hidden = true;
-    x.querySelector(".al-nom").setAttribute("aria-expanded", "false");
-    x.classList.remove("ouvert");
-  });
-  if (ouvrir) {
-    el.querySelector(".quantites").hidden = false;
-    el.querySelector(".al-nom").setAttribute("aria-expanded", "true");
-    el.classList.add("ouvert");
+  const poser = (x, ouvrir, anime) => {
+    x.classList.toggle("ouvert", ouvrir);
+    x.querySelector(".al-nom").setAttribute("aria-expanded", String(ouvrir));
+    deplier(x.querySelector(".quantites"), ouvrir, anime);
+  };
+  const y = el.getBoundingClientRect().top;
+  for (const x of document.querySelectorAll(".aliment.ouvert")) {
+    // Un panneau situé au-dessus se ferme d'un coup, et la page est recalée : la ligne touchée reste sous le doigt.
+    if (x !== el) poser(x, false, x.getBoundingClientRect().top > y);
   }
+  window.scrollBy({ top: el.getBoundingClientRect().top - y, behavior: "instant" });
+  poser(el, !el.classList.contains("ouvert"));
 }
 
 // Ajout au journal. unite "g" pour des grammes sur un aliment en pièces (champ « unite » de l'entrée).
@@ -276,6 +377,7 @@ function ajouter(id, q, bouton, unite, taille) {
   bouton?.classList.remove("flash");
   void bouton?.offsetWidth;
   bouton?.classList.add("flash");
+  envoler(bouton, al.icone);
   toast(`Ajouté : ${libelleEntree(al, q, entree.unite, entree.taille)}`, () => {
     etat.journal = etat.journal.filter((e) => e.id !== entree.id);
     sauver();
@@ -300,7 +402,7 @@ function ajouterGrammes(id) {
   err.hidden = true;
   champ.setAttribute("aria-invalid", "false");
   champ.value = "";
-  ajouter(id, r.valeur, null, "g");
+  ajouter(id, r.valeur, $(`[data-act="ajouter-g"][data-id="${id}"]`), "g");
 }
 
 // ---------- Fiche d'un aliment ----------
@@ -358,8 +460,7 @@ function ouvrirFiche(id) {
       ${a.notes ? `<dt>Notes</dt><dd>${esc(a.notes)}</dd>` : ""}
     </dl>
     <p class="aide fiche-grammes">Tu peux aussi ajouter en grammes${a.part_comestible !== 1 ? ` (poids pesé tel que décrit ici, part comestible de ${Math.round(a.part_comestible * 100)} % appliquée)` : ""}.</p>
-    ${lignes}
-    <button class="btn btn-large" data-act="fermer">Fermer</button>`);
+    ${lignes}`);
 }
 
 // ---------- Journal ----------
@@ -385,18 +486,23 @@ function rendreJournal() {
     })
     .join("");
   $("#vue-journal").innerHTML = `
-    <h2>Journal du ${dateLongue(etat.jour)}</h2>
+    <h2 class="titre">Journal <span class="titre-date">du ${dateLongue(etat.jour)}</span></h2>
     ${etat.journal.length ? `<ul class="journal">${lignes}</ul>` : '<p class="vide">Rien d\'ajouté aujourd\'hui.</p>'}
-    <button class="btn btn-large btn-danger" data-act="raz">Remise à zéro</button>
-    <p class="aide">Remise à zéro automatique à minuit. Chaque journée est archivée sur l'appareil avant d'être vidée.</p>`;
+    <button class="btn btn-large btn-danger btn-tenir" data-act="raz">Remise à zéro</button>
+    <p class="aide">Touche pour confirmer, ou tiens le bouton pour effacer tout de suite. Remise à zéro automatique à minuit. Chaque journée est archivée sur l'appareil avant d'être vidée.</p>`;
 }
 
 function supprimer(id) {
   const i = etat.journal.findIndex((e) => e.id === id);
   if (i < 0) return;
+  const ligne = $(`.j-ligne[data-id="${id}"]`);
+  const hauteur = ligne.offsetHeight;
+  const rang = [...ligne.parentNode.children].indexOf(ligne);
   const [e] = etat.journal.splice(i, 1);
   sauver();
   rafraichir();
+  // Les lignes du dessous remontent prendre la place.
+  if (!calme()) for (const l of [...document.querySelectorAll(".j-ligne")].slice(rang)) l.animate([{ transform: `translateY(${hauteur}px)` }, { transform: "none" }], { duration: 320, easing: SORTIE });
   toast(`Supprimé : ${libelleEntree(parId[e.alimentId], e.quantite, e.unite, e.taille)}`, () => {
     etat.journal.splice(Math.min(i, etat.journal.length), 0, e);
     sauver();
@@ -409,7 +515,7 @@ function demanderRaz() {
     <h2>Remettre la journée à zéro ?</h2>
     <p>Le journal et l'activité du jour (pas, distance, exercices de salle, créatine) seront vidés. Une copie est gardée dans l'historique de l'appareil. Les pesées ne bougent pas.</p>
     <div class="rangee"><button class="btn btn-large" data-act="fermer">Garder</button>
-    <button class="btn btn-large btn-danger" data-act="raz-ok">Remettre à zéro</button></div>`);
+    <button class="btn btn-large btn-danger" data-act="raz-ok">Remettre à zéro</button></div>`, false);
 }
 
 function razManuelle() {
@@ -480,13 +586,13 @@ function rendreSemaine() {
       <button class="btn-icone" data-act="semaine" data-d="7" aria-label="Semaine suivante"${courante ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     ${C.estDimanche(etat.jour) && courante ? '<p class="dimanche">C\'est dimanche : exporte ton bilan de la semaine.</p>' : ""}
-    <ul class="semaine">${lignes}</ul>
     <section class="verdict${t.jours ? (t.solde < 0 ? " deficit" : " surplus") : ""}" data-solde="${t.jours ? t.solde : ""}" data-jours="${t.jours}">
       <p class="verdict-texte">${esc(C.verdictSemaine(b))}</p>
       ${t.jours ? `<p>Soit ${signe(t.soldeMoyen)} kcal par jour en moyenne · ${kcal(t.mange)} mangées pour ${kcal(t.depense)} dépensées · protéines ${C.formater(t.proteinesMoyennes, "g")} g par jour.</p>` : ""}
       ${b.totauxAvecAujourdhui ? `<p class="verdict-avec" data-solde="${b.totauxAvecAujourdhui.solde}" data-jours="${b.totauxAvecAujourdhui.jours}">${esc(C.verdictAvecAujourdhui(b))}</p>` : ""}
       <p class="evolution-poids">${esc(poids)}</p>
     </section>
+    <ul class="semaine">${lignes}</ul>
     <p class="aide">La dépense est une estimation (masse grasse : réglage actuel). Le verdict porte sur les jours terminés ; la journée en cours est ajoutée à part. Les jours non remplis, à venir ou sans pesée ne comptent pas.</p>
     <button class="btn btn-large btn-principal" data-act="exporter">Exporter la semaine (Excel)</button>`;
 }
@@ -534,14 +640,15 @@ function rendreBilanJour({ t, dep, poids }) {
     .map((s) => `<li>${esc(s.titre)}${s.url ? ` <span class="url">${esc(s.url)}</span>` : ""}${s.consulte ? ` (consulté le ${esc(s.consulte)})` : ""}</li>`)
     .join("");
   $("#vue-bilan").innerHTML = `
-    <h2>Bilan du ${dateLongue(etat.jour)}</h2>
+    <h2 class="titre">Bilan <span class="titre-date">du ${dateLongue(etat.jour)}</span></h2>
     ${blocEnergie(t, dep, poids)}
     <p class="legende"><span class="l-min">À atteindre</span> <span class="l-max">À ne pas dépasser</span> <span class="l-four">Fourchette</span></p>
     ${groupes}
     <section class="carte sources"><h2>Références</h2>
-      <p>${esc(refs.profil)} Références du ${esc(refs.date)}.</p>
+      <details data-garde="references"><summary>D'où viennent les repères</summary>
+      <p class="aide">${esc(refs.profil)} Références du ${esc(refs.date)}.</p>
       <p class="aide">${esc(refs.explication)}</p>
-      <ul class="citation">${sources}</ul></section>`;
+      <ul class="citation">${sources}</ul></details></section>`;
 }
 
 function ligneBilan(n, tot, r) {
@@ -620,8 +727,7 @@ function ouvrirExplication(cle) {
     <div class="explication-jour"><h3>Aujourd'hui</h3>${copie.outerHTML}</div>
     ${SECTIONS_EXPLICATION.map(([k, titre]) => `<section class="explication" data-section="${k}"><h3>${titre}</h3><p>${esc(ex[k])}</p></section>`).join("")}
     <h3>Sources</h3><ul class="citation explication-sources">${sources}</ul>
-    <p class="avertissement">${esc(explications.avertissement)}</p>
-    <button class="btn btn-large" data-act="fermer">Fermer</button>`);
+    <p class="avertissement">${esc(explications.avertissement)}</p>`);
 }
 
 // Ligne d'un rapport (sans unité) : valeur, référence éventuelle avec barre, note, marqueur « incomplet ».
@@ -655,9 +761,10 @@ function blocEnergie(t, dep, poids) {
     <h2>Énergie</h2>
     <p class="gros">${C.formater(t.energie.total, "kcal")} kcal mangées${dep ? ` sur ${C.formater(dep.total, "kcal")} dépensées` : ""}</p>
     ${detail}
+    <details data-garde="sources-dep"><summary>Comment c'est calculé</summary>
     <p class="aide">Poids utilisé : ${poids ? `${C.formater(poids, "g")} kg` : "—"}, masse grasse ${C.formater(etat.reglages.masseGrasse, "g")} %. ${esc(activite.explication)}</p>
     <p class="aide">Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")}) ; Compendium 2024 (marche ${C.formaterNombre(activite.marche.met)} MET, salle ${C.formaterNombre(activite.salle.met)} MET).</p>
-    <details data-garde="sources-dep"><summary>Détail des sources</summary><ul class="citation">${Object.values(s).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    <ul class="citation">${Object.values(s).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="aide">${esc(activite.salle.note)}</p></details>
   </section>`;
 }
@@ -675,7 +782,7 @@ function rendreActivite({ dep, poids }) {
         .map((e) => {
           const ok = coches.has(e.id);
           return `<button class="exercice${ok ? " coche" : ""}" data-act="exercice" data-id="${e.id}" aria-pressed="${ok}">
-            <span class="case-boite" aria-hidden="true"></span><span class="exercice-nom">${esc(e.nom)}</span><span class="exercice-series">${e.series} séries</span></button>`;
+            <span class="case-boite" aria-hidden="true">${COCHE}</span><span class="exercice-nom">${esc(e.nom)}</span><span class="exercice-series">${e.series} séries</span></button>`;
         })
         .join("");
       return `<div class="groupe-exercices"><h3><span aria-hidden="true">${g.icone}</span> ${esc(g.nom)}</h3>${boutons}</div>`;
@@ -687,9 +794,10 @@ function rendreActivite({ dep, poids }) {
   const totalSalle = `<p class="salle-total" id="salle-total" data-series="${salle.series}" data-kcal="${kcalSalle ?? ""}">${
     salle.series
       ? `<b>${nbEx} exercice${nbEx > 1 ? "s" : ""}${salle.ancienne ? ` + ${esc(salle.ancienne.nom)} (ancien module)` : ""}</b> · ${salle.series} séries · ~${C.formater(salle.minutes, "kcal")} min · ${kcalSalle === null ? "— kcal" : `+${C.formater(kcalSalle, "kcal")} kcal`}`
-      : "Aucun exercice coché aujourd'hui."
+      : "Touche les exercices faits aujourd'hui."
   }</p>`;
   $("#vue-activite").innerHTML = `
+    <h2 class="titre">Activité</h2>
     <section class="carte"><h2>Pas et distance</h2>
       <button class="btn btn-large btn-principal" data-act="importer">Importer depuis le Raccourci</button>
       ${ui.presse ? `<p class="message" role="status">${esc(ui.presse)}</p>` : ""}
@@ -710,14 +818,13 @@ function rendreActivite({ dep, poids }) {
         </ol></details>
     </section>
     <section class="carte"><h2>Salle</h2>
-      <p class="aide">Touche les exercices faits aujourd'hui ; retouche pour décocher.</p>
       ${totalSalle}
       ${nbEx ? '<button class="lien tout-decocher" data-act="tout-decocher">Tout décocher</button>' : ""}
       ${groupes}
-      <p class="aide">Séries menées à l'échec : ${C.formaterNombre(activite.salle.minutes_effort_par_serie)} min d'effort par série, comptées à ${C.formaterNombre(activite.salle.met)} MET (Compendium 2024, code ${activite.salle.code}) ; les ${C.formaterNombre(activite.salle.minutes_repos_par_serie)} min de repos ne dépensent rien de plus qu'assis. Durée affichée = séries × ${C.formaterNombre(activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie)} min. Ces durées sont des hypothèses.</p>
+      <details data-garde="calcul-salle"><summary>Comment c'est calculé</summary><p class="aide">Séries menées à l'échec : ${C.formaterNombre(activite.salle.minutes_effort_par_serie)} min d'effort par série, comptées à ${C.formaterNombre(activite.salle.met)} MET (Compendium 2024, code ${activite.salle.code}) ; les ${C.formaterNombre(activite.salle.minutes_repos_par_serie)} min de repos ne dépensent rien de plus qu'assis. Durée affichée = séries × ${C.formaterNombre(activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie)} min. Ces durées sont des hypothèses.</p></details>
     </section>
-    <section class="carte"><h2>Créatine</h2>
-      <button class="btn btn-large case${a.creatine ? " cochee" : ""}" data-act="creatine" aria-pressed="${a.creatine}"><span class="case-boite" aria-hidden="true"></span>Créatine prise</button>
+    <section class="carte carte-case">
+      <button class="case${a.creatine ? " cochee" : ""}" data-act="creatine" aria-pressed="${a.creatine}">Créatine prise<span class="bascule" aria-hidden="true"><i></i></span></button>
     </section>
     <section class="carte" id="a-depense-carte">${htmlDepense(dep)}</section>`;
 }
@@ -763,9 +870,9 @@ function rendrePoids() {
     .map((p) => `<tr data-date="${p.date}"><td>${dateCourte(p.date)}</td><td><b>${C.formater(p.kg, "g")}</b></td><td>${p.variation === null ? "—" : signe(p.variation)}</td>
       <td><button class="j-suppr" data-act="suppr-pesee" data-date="${p.date}" aria-label="Supprimer la pesée du ${dateCourte(p.date)}">${CROIX}</button></td></tr>`)
     .join("");
-  $("#vue-poids").innerHTML = `${RAPPEL.replace("RAPPEL_ID", "rappel-poids")}
+  $("#vue-poids").innerHTML = `<h2 class="titre">Poids</h2>${RAPPEL.replace("RAPPEL_ID", "rappel-poids")}
     <section class="carte"><h2>Pesée du jour</h2>
-      ${champ("p-brouillon", "poids", "Poids", ui.poids, "decimal", "kg")}
+      ${champ("p-brouillon", "poids", '<span class="visuellement-cache">Poids</span>', ui.poids, "decimal", "kg")}
       <button class="btn btn-large btn-principal" data-act="enregistrer-poids">Enregistrer pour aujourd'hui</button>
     </section>
     <section class="carte"><h2>Courbe</h2>${courbe(tab)}
@@ -782,7 +889,7 @@ function rendrePoids() {
 // Courbe SVG faite main : les pesées (une par semaine), points reliés.
 function courbe(tab) {
   if (tab.length < 2) return '<p class="vide">La courbe apparaît à partir de deux pesées.</p>';
-  const L = 340, H = 180, m = { g: 40, d: 10, h: 12, b: 26 };
+  const L = 340, H = 210, m = { g: 46, d: 12, h: 42, b: 28 }; // place pour la bulle au-dessus du premier point
   const jours = (d) => Date.UTC(...d.split("-").map((x, i) => Number(x) - (i === 1 ? 1 : 0))) / 864e5;
   const x0 = jours(tab[0].date), x1 = jours(tab[tab.length - 1].date);
   const vals = tab.map((p) => p.kg);
@@ -791,30 +898,150 @@ function courbe(tab) {
   const X = (d) => m.g + ((jours(d) - x0) / Math.max(1, x1 - x0)) * (L - m.g - m.d);
   const Y = (v) => m.h + (1 - (v - y0) / (y1 - y0)) * (H - m.h - m.b);
   const chemin = (k) => tab.map((p, i) => `${i ? "L" : "M"}${X(p.date).toFixed(1)},${Y(p[k]).toFixed(1)}`).join(" ");
-  const graduations = [y0, (y0 + y1) / 2, y1].map((v) => `<line x1="${m.g}" x2="${L - m.d}" y1="${Y(v)}" y2="${Y(v)}" class="grille"/><text x="${m.g - 4}" y="${Y(v) + 4}" text-anchor="end">${C.formater(v, "g")}</text>`).join("");
-  return `<svg class="courbe" viewBox="0 0 ${L} ${H}" role="img" aria-label="Courbe des pesées">
+  const graduations = [y0, (y0 + y1) / 2, y1].map((v) => `<line x1="${m.g}" x2="${L - m.d}" y1="${Y(v)}" y2="${Y(v)}" class="grille"/><text x="${m.g - 10}" y="${Y(v) + 4}" text-anchor="end">${C.formater(v, "g")}</text>`).join("");
+  return `<div class="courbe-boite"><svg class="courbe" viewBox="0 0 ${L} ${H}" role="img" aria-label="Courbe des pesées">
     ${graduations}
     <text x="${m.g}" y="${H - 6}">${dateCourte(tab[0].date)}</text><text x="${L - m.d}" y="${H - 6}" text-anchor="end">${dateCourte(tab[tab.length - 1].date)}</text>
-    <path d="${chemin("kg")}" class="c-poids"/>
-    ${tab.map((p) => `<circle cx="${X(p.date).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="3" class="c-point"/>`).join("")}
-  </svg>
+    <path d="${chemin("kg")} L${L - m.d},${H - m.b} L${m.g},${H - m.b} Z" class="c-aire"/>
+    <path d="${chemin("kg")}" class="c-poids" pathLength="1"/>
+    ${tab.map((p) => `<circle cx="${X(p.date).toFixed(1)}" cy="${Y(p.kg).toFixed(1)}" r="4" class="c-point" data-lecture="${dateCourte(p.date)} · ${C.formater(p.kg, "g")} kg"/>`).join("")}
+  </svg><div class="bulle" aria-hidden="true" hidden></div></div>
 `;
 }
 
 // ---------- Feuille du bas, toast ----------
 
-function ouvrirFeuille(html) {
+function ouvrirFeuille(html, croix = true) {
   const f = $("#feuille");
-  f.innerHTML = `<div class="feuille-poignee" aria-hidden="true"></div>${html}`;
+  f.mouvement?.cancel();
+  f.innerHTML = `<div class="feuille-barre"><div class="feuille-poignee" aria-hidden="true"></div>${croix ? `<button class="croix" data-act="fermer" aria-label="Fermer">${CROIX}</button>` : ""}</div>${html}`;
   f.hidden = false;
   $("#voile").hidden = false;
+  $("#voile").classList.remove("part");
   document.body.classList.add("feuille-ouverte");
   f.scrollTop = 0;
+  if (!calme()) f.mouvement = f.animate([{ transform: "translateY(100%)" }, { transform: "none" }], { duration: 420, easing: SORTIE });
 }
-function fermerFeuille() {
-  $("#feuille").hidden = true;
-  $("#voile").hidden = true;
+// depuis : décalage en px quand la feuille est lâchée après avoir été tirée vers le bas.
+function fermerFeuille(depuis = 0) {
+  const f = $("#feuille");
   document.body.classList.remove("feuille-ouverte");
+  $("#voile").classList.add("part");
+  const fin = () => {
+    f.hidden = true;
+    $("#voile").hidden = true;
+  };
+  f.mouvement?.cancel();
+  if (calme()) return fin();
+  f.mouvement = f.animate([{ transform: `translateY(${depuis}px)` }, { transform: "translateY(100%)" }], { duration: 260, easing: "cubic-bezier(0.4, 0, 0.8, 0.6)" });
+  f.mouvement.onfinish = fin;
+}
+
+// ---------- Gestes au doigt : tirer la feuille, tenir pour effacer, lire la courbe ----------
+
+function brancherGestes() {
+  $("#cherche").addEventListener("input", (e) => filtrer(e.target.value));
+  $("#cherche").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") e.target.blur(); // range le clavier, garde les résultats
+    if (e.key === "Escape") basculerRecherche(false);
+  });
+
+  // Feuille : en haut du texte, la tirer vers le bas la ferme, comme sur iPhone.
+  const f = $("#feuille");
+  let y0 = null, dy = 0, t0 = 0;
+  f.addEventListener("touchstart", (e) => {
+    y0 = f.scrollTop <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+    dy = 0;
+    t0 = e.timeStamp;
+  }, { passive: true });
+  f.addEventListener("touchmove", (e) => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy <= 0) {
+      y0 = null; // vers le haut : la feuille défile normalement
+      f.style.transform = "";
+      return;
+    }
+    if (e.cancelable) e.preventDefault();
+    f.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const lacher = (e) => {
+    if (y0 === null || dy <= 0) return;
+    y0 = null;
+    f.style.transform = "";
+    const vitesse = dy / Math.max(1, e.timeStamp - t0); // px par ms
+    if (e.type === "touchend" && (dy > 130 || (dy > 30 && vitesse > 0.6))) fermerFeuille(dy);
+    else if (!calme()) f.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 300, easing: SORTIE });
+  };
+  f.addEventListener("touchend", lacher);
+  f.addEventListener("touchcancel", lacher);
+
+  // « Remise à zéro » : tenir 0,9 s efface tout de suite ; un simple toucher ouvre la confirmation.
+  let tenue = null;
+  let avale = false;
+  const finTenue = () => {
+    clearTimeout(tenue);
+    $(".btn-tenir.tient")?.classList.remove("tient");
+  };
+  document.addEventListener("pointerdown", (e) => {
+    avale = false;
+    const b = e.target.closest?.(".btn-tenir");
+    if (!b || e.button) return;
+    b.classList.add("tient");
+    tenue = setTimeout(() => {
+      finTenue();
+      avale = true;
+      verifierJour();
+      razManuelle();
+    }, 880);
+  });
+  for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, finTenue);
+  // Le clic qui suit un appui tenu ne doit rien déclencher d'autre.
+  document.addEventListener("click", (e) => {
+    if (!avale) return;
+    avale = false;
+    e.stopPropagation();
+    e.preventDefault();
+  }, true);
+  document.addEventListener("contextmenu", (e) => e.target.closest?.(".btn-tenir") && e.preventDefault());
+
+  // Courbe : le doigt glisse, la bulle donne la pesée la plus proche et penche selon la vitesse.
+  let boite = null, xAvant = 0, tAvant = 0, repos;
+  const lire = (e) => {
+    const svg = boite.querySelector("svg");
+    const r = svg.getBoundingClientRect();
+    const echelle = r.width / svg.viewBox.baseVal.width;
+    const points = [...svg.querySelectorAll(".c-point")];
+    const ecart = (p) => Math.abs(p.cx.baseVal.value * echelle - (e.clientX - r.left));
+    const p = points.reduce((a, b) => (ecart(b) < ecart(a) ? b : a));
+    points.forEach((x) => x.classList.toggle("lu", x === p));
+    const bulle = boite.querySelector(".bulle");
+    bulle.hidden = false;
+    bulle.textContent = p.dataset.lecture;
+    bulle.style.setProperty("--x", `${p.cx.baseVal.value * echelle}px`);
+    bulle.style.setProperty("--y", `${p.cy.baseVal.value * echelle}px`);
+    const vitesse = (e.clientX - xAvant) / Math.max(8, e.timeStamp - tAvant);
+    xAvant = e.clientX;
+    tAvant = e.timeStamp;
+    bulle.style.setProperty("--pente", `${Math.max(-18, Math.min(18, -vitesse * 14)).toFixed(1)}deg`);
+    clearTimeout(repos);
+    repos = setTimeout(() => bulle.style.setProperty("--pente", "0deg"), 90);
+  };
+  document.addEventListener("pointerdown", (e) => {
+    boite = e.target.closest?.(".courbe-boite") ?? null;
+    if (!boite) return;
+    xAvant = e.clientX;
+    tAvant = e.timeStamp;
+    lire(e);
+  });
+  document.addEventListener("pointermove", (e) => boite && lire(e));
+  for (const t of ["pointerup", "pointercancel"])
+    document.addEventListener(t, () => {
+      if (!boite) return;
+      boite.querySelector(".bulle").hidden = true;
+      boite.querySelector(".lu")?.classList.remove("lu");
+      boite = null;
+    });
 }
 
 let toastAnnuler = null;
@@ -843,9 +1070,11 @@ const dateCourte = (j) => enDate(j).toLocaleDateString("fr-FR", { day: "2-digit"
 const ACTIONS = {
   explication: (b) => ouvrirExplication(b.dataset.cle),
   "bilan-vue": (b) => {
+    const avant = ui.bilanVue;
     ui.bilanVue = b.dataset.vue;
     ui.lundi = null; // retour à la semaine en cours
     rafraichir();
+    if (avant !== ui.bilanVue) rejouer($("#vue-bilan .segment"), (s) => s.style.setProperty("--i", avant === "semaine" ? 1 : 0), (s) => s.style.removeProperty("--i"));
   },
   semaine: (b) => {
     const actuel = C.lundiDe(etat.jour);
@@ -858,8 +1087,9 @@ const ACTIONS = {
   categorie: (b) => {
     const ouvert = b.getAttribute("aria-expanded") === "true";
     b.setAttribute("aria-expanded", String(!ouvert));
-    b.nextElementSibling.hidden = ouvert;
+    deplier(b.nextElementSibling, !ouvert);
   },
+  chercher: () => basculerRecherche(!$(".titre-rang").classList.contains("ouvert")),
   aliment: (b) => basculerAliment(b.dataset.id),
   ajouter: (b) => ajouter(b.dataset.id, Number(b.dataset.q), b, b.dataset.unite, b.closest(".aliment")?.dataset.taille),
   taille: (b) => {
@@ -899,6 +1129,8 @@ const ACTIONS = {
     etat.activite.exercices = activite.exercices.map((e) => e.id).filter((id) => ex.has(id));
     sauver();
     rafraichir();
+    const inverser = (el) => el.classList.toggle("coche");
+    rejouer($(`.exercice[data-id="${b.dataset.id}"]`), inverser, inverser);
   },
   "tout-decocher": () => {
     etat.activite.exercices = [];
@@ -909,6 +1141,8 @@ const ACTIONS = {
     etat.activite.creatine = !etat.activite.creatine;
     sauver();
     rafraichir();
+    const inverser = (el) => el.classList.toggle("cochee");
+    rejouer($('[data-act="creatine"]'), inverser, inverser);
   },
   "enregistrer-poids": () => {
     // Le texte du champ fait foi, même si le « change » n'est pas encore passé.
@@ -918,6 +1152,7 @@ const ACTIONS = {
     etat.pesees = etat.pesees.filter((p) => p.date !== etat.jour).concat({ date: etat.jour, kg: ui.poids });
     sauver();
     rafraichir();
+    $('[data-act="enregistrer-poids"]').classList.add("flash");
     toast(`Pesée enregistrée : ${C.formater(ui.poids, "g")} kg`);
   },
   "suppr-pesee": (b) => {
@@ -943,7 +1178,7 @@ function surClic(ev) {
   const b = ev.target.closest("[data-act]");
   if (!b || !ACTIONS[b.dataset.act]) return;
   // Chaque geste commence par vérifier la date : un ajout après minuit va dans la bonne journée.
-  if (!["annuler", "fermer", "onglet", "categorie", "aliment", "fiche", "manquants", "explication", "mode-q", "taille"].includes(b.dataset.act)) verifierJour();
+  if (!["annuler", "fermer", "onglet", "categorie", "chercher", "aliment", "fiche", "manquants", "explication", "mode-q", "taille"].includes(b.dataset.act)) verifierJour();
   ACTIONS[b.dataset.act](b);
 }
 

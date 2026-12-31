@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Suivi nutrition</title>
   <meta name="description" content="Suivi calorique et nutritionnel du jour : calories, macros, vitamines, minéraux, oméga, dépense et poids. Tout reste sur l'appareil.">
-  <meta name="theme-color" content="#F7F6F3" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#161514" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
   <meta name="color-scheme" content="light dark">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -23,21 +23,24 @@
 
   <!-- Total du jour, toujours visible -->
   <header id="entete" class="entete" aria-label="Total du jour">
-    <div class="entete-kcal">
-      <span id="e-kcal" class="kcal" data-total="0">0</span>
-      <span class="kcal-unite">kcal</span>
-      <span id="e-depense" class="kcal-depense"></span>
-      <button id="e-incomplet" class="marque-incomplet" data-act="onglet" data-onglet="bilan" hidden>incomplet</button>
+    <div class="entete-rang">
+      <!-- Anneau : part de la dépense estimée déjà mangée (même information que le texte à côté) -->
+      <svg class="anneau" viewBox="0 0 56 56" aria-hidden="true"><circle class="anneau-piste" cx="28" cy="28" r="24"/><circle id="e-anneau" class="anneau-part nul" cx="28" cy="28" r="24" pathLength="100"/></svg>
+      <div class="entete-kcal">
+        <span id="e-kcal" class="kcal" data-total="0">0</span><span class="kcal-unite">kcal</span>
+        <span id="e-depense" class="kcal-depense"></span>
+      </div>
+      <div class="entete-macros">
+        <div class="macro m-prot"><span class="macro-val" id="e-proteines" data-total="0">0,0</span><span class="macro-nom">Protéines</span></div>
+        <div class="macro m-gluc"><span class="macro-val" id="e-glucides" data-total="0">0,0</span><span class="macro-nom">Glucides</span></div>
+        <div class="macro m-lip"><span class="macro-val" id="e-lipides" data-total="0">0,0</span><span class="macro-nom">Lipides</span></div>
+      </div>
     </div>
-    <div class="entete-macros">
-      <div class="macro m-prot"><span class="macro-val" id="e-proteines" data-total="0">0,0</span><span class="macro-nom">Protéines</span></div>
-      <div class="macro m-gluc"><span class="macro-val" id="e-glucides" data-total="0">0,0</span><span class="macro-nom">Glucides</span></div>
-      <div class="macro m-lip"><span class="macro-val" id="e-lipides" data-total="0">0,0</span><span class="macro-nom">Lipides</span></div>
-    </div>
+    <button id="e-incomplet" class="marque-incomplet" data-act="onglet" data-onglet="bilan" hidden>incomplet</button>
   </header>
 
   <main id="app">
-    <p class="chargement">Chargement…</p>
+    <div class="chargement" role="status" aria-label="Chargement"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <section id="vue-aliments" class="vue" aria-label="Aliments" hidden></section>
     <section id="vue-journal" class="vue" aria-label="Journal du jour" hidden></section>
     <section id="vue-bilan" class="vue" aria-label="Bilan du jour" hidden></section>
@@ -57,6 +60,6 @@
   <div id="voile" class="voile" data-act="fermer" hidden></div>
   <div id="feuille" class="feuille" role="dialog" aria-modal="true" hidden></div>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <noscript><p class="chargement">Cette application a besoin de JavaScript.</p></noscript>
+  <noscript><p class="vide">Cette application a besoin de JavaScript.</p></noscript>
 </body>
 </html>

@@ -41,7 +41,7 @@ Puis ouvrir http://127.0.0.1:5191/ .
 npm test
 ```
 
-Lance `verifier` (chaque valeur de foods.json comparée au XML Ciqual), les tests de `calculs.js` en Node, puis les tests dans Edge headless au format téléphone (ajouts recalculés à la main, toute la grille, donnée manquante, persistance, remise à zéro, passage de minuit, dépense, presse-papiers, affichage à 375 px, thème sombre, hors ligne). Captures d'écran dans `outils/captures/`.
+Lance `verifier` (chaque valeur de foods.json comparée au XML Ciqual), les tests de `calculs.js` en Node, puis les tests dans Edge headless au format téléphone (ajouts recalculés à la main, toute la grille, donnée manquante, persistance, remise à zéro, passage de minuit, dépense, presse-papiers, affichage à 375 px, thème sombre, hors ligne, recherche et gestes). Captures d'écran dans `outils/captures/`.
 
 ## Installer sur l'iPhone
 
