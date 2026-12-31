@@ -143,6 +143,19 @@ verif(C.libelleQuantite(parId.avocat, 0.5) === "½ avocat", "½ avocat");
 verif(C.libelleQuantite(parId.oeuf, 1) === "1 œuf" && C.libelleQuantite(parId.oeuf, 2) === "2 œufs", "1 œuf, 2 œufs");
 verif(C.libelleQuantite(parId.riz_complet, 150) === "150 g", "150 g");
 
+console.log("\nEau du robinet");
+{
+  // Médianes du contrôle sanitaire, en mg par litre : Ca 118,4 ; Mg 8,7 ; K 1,4 ; Na 22,2 ; Cu 0,083. Zinc : Ciqual 18066, 0,011 mg/100 g.
+  // 1,5 L → 177,6 ; 13,05 ; 2,1 ; 33,3 ; 0,1245 ; et 1500 × 0,011 / 100 = 0,165.
+  const eau = parId.eau_robinet;
+  const p = (c) => C.apport(eau, 1.5, c);
+  verif(proche(p("calcium"), 177.6) && proche(p("magnesium"), 13.05) && proche(p("potassium"), 2.1) && proche(p("sodium"), 33.3) && proche(p("cuivre"), 0.1245) && proche(p("zinc"), 0.165), "1,5 L : Ca 177,6, Mg 13,05, K 2,1, Na 33,3, Cu 0,1245, Zn 0,165 mg");
+  verif(["energie", "proteines", "glucides", "lipides", "fer", "manganese", "selenium"].every((c) => p(c) === 0), "eau : 0 kcal, 0 macro ; fer, manganèse et sélénium sous le seuil de mesure → 0");
+  verif(C.libelleQuantite(eau, 0.5) === "0,5 L" && C.libelleQuantite(eau, 2) === "2 L", "0,5 L (pas ½ L), 2 L");
+  verif(C.teneurTable(eau.valeurs.calcium, foods.nutriments.find((n) => n.cle === "calcium")) === "11,8 mg (118,4 mg par litre)", "fiche : la valeur de l'analyse est citée", C.teneurTable(eau.valeurs.calcium, foods.nutriments.find((n) => n.cle === "calcium")));
+  verif(C.lireSaisie("1,75", C.SAISIE_LITRES).valeur === 1.75 && C.lireSaisie("1500", C.SAISIE_LITRES).erreur && C.lireSaisie("0", C.SAISIE_LITRES).erreur, "champ en litres : 1,75 accepté, 1500 et 0 refusés");
+}
+
 console.log("\nJournée");
 verif(C.jourLocal(new Date(2026, 10, 4, 23, 59)) === "2026-11-04", "date locale");
 const e0 = { jour: "2026-11-04", journal: [{ id: "a" }], activite: { pas: 5, km: 1, seance: "jambes", creatine: true }, pesees: [{ date: "2026-11-04", kg: 80 }], reglages: { masseGrasse: 14 } };
@@ -253,6 +266,9 @@ console.log("\nBilan de la semaine");
   const b0 = C.bilanSemaine({ lundi: "2026-10-26", aujourdhui: "2026-11-05", etat, historique, foods, activite });
   verif(b0.jours[5].etat === "dépense inconnue" && b0.totaux.jours === 0 && b0.totaux.solde === 0, "jour sans pesée : « dépense inconnue », non compté");
   verif(C.verdictSemaine(b0).startsWith("Aucun jour terminé") && b0.totauxAvecAujourdhui === null && C.verdictAvecAujourdhui(b0) === null, "semaine sans jour compté ni journée en cours : verdict explicite");
+  // Seulement de l'eau aujourd'hui : rien de mangé → « non rempli », pas un déficit de 2 668 kcal.
+  const be = C.bilanSemaine({ lundi: "2026-11-02", aujourdhui: "2026-11-05", etat: { ...etat, journal: [{ id: "e", alimentId: "eau_robinet", quantite: 2 }] }, historique, foods, activite });
+  verif(be.jours[3].etat === "non rempli" && be.jours[3].solde === null && be.totauxAvecAujourdhui === null, "jour avec de l'eau seulement : non rempli, aucun déficit compté");
   // Surplus : 40 œufs aujourd'hui = 2680 kcal… on prend 60 œufs (4020 kcal) : 4020 − 2681,5833 = +1338,42.
   const bs = C.bilanSemaine({ lundi: "2026-11-02", aujourdhui: "2026-11-02", etat: { ...etat, jour: "2026-11-02", journal: oeufs(60) }, historique: [], foods, activite });
   // Aujourd'hui seul : pas de jour terminé ; la ligne « avec aujourd'hui » donne le surplus.

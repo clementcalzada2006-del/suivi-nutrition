@@ -15268,6 +15268,368 @@
       "facteur_acides_gras": 1.187904967602592
     },
     {
+      "id": "eau_robinet",
+      "nom": "Eau du robinet",
+      "categorie": "Boissons",
+      "icone": "💧",
+      "unite": "L",
+      "unite_pluriel": "L",
+      "quantites": [
+        0.5,
+        1,
+        1.5,
+        2,
+        2.5,
+        3
+      ],
+      "poids_unite_g": 1000,
+      "poids_source": "1 litre compté 1 000 g. Les analyses sont données par litre : cette convention ne change pas les apports.",
+      "part_comestible": 1,
+      "part_comestible_source": null,
+      "etat": "telle que bue, sans filtre",
+      "a_confirmer": false,
+      "source_valeurs": "estime",
+      "ciqual": {
+        "code": 18066,
+        "nom": "Eau du robinet"
+      },
+      "valeurs": {
+        "calcium": {
+          "v": 11.84,
+          "brut": "118,4 mg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 767 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "magnesium": {
+          "v": 0.87,
+          "brut": "8,7 mg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 767 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "potassium": {
+          "v": 0.14,
+          "brut": "1,4 mg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 65 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "sodium": {
+          "v": 2.22,
+          "brut": "22,2 mg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 65 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "cuivre": {
+          "v": 0.0083,
+          "brut": "0,083 mg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 19 analyses, 2021-2023 faites au robinet ; dépend surtout des tuyaux de l'immeuble",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "fer": {
+          "v": 0,
+          "brut": "< 10 µg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 96 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": true
+        },
+        "manganese": {
+          "v": 0,
+          "brut": "< 10 µg par litre",
+          "unite": "mg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 65 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": true
+        },
+        "selenium": {
+          "v": 0,
+          "brut": "< 2 µg par litre",
+          "unite": "µg",
+          "source": "analyse",
+          "origine": "contrôle sanitaire de l'eau du robinet, réseau de Montpellier, médiane de 65 analyses, 2021-2026",
+          "date": "2026-12-31",
+          "trace": true
+        },
+        "energie": {
+          "v": 0,
+          "brut": "0",
+          "unite": "kcal",
+          "source": "estime",
+          "code": 18066,
+          "const": 328,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "proteines": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 25003,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "glucides": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 31000,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "lipides": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 40000,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "oleique": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 41819,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "linoleique": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 41826,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "arachidonique": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 42046,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "ala": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 41833,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "epa": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 42053,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "dha": {
+          "v": 0,
+          "brut": "0",
+          "unite": "g",
+          "source": "estime",
+          "code": 18066,
+          "const": 42263,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitA": {
+          "v": 0,
+          "brut": "0",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": 51104,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB1": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56100,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB2": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56200,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB3": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56310,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB5": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56400,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB6": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56500,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB8": {
+          "v": null,
+          "brut": "absent de la table",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": null,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB9": {
+          "v": 0,
+          "brut": "0",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56702,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB12": {
+          "v": 0,
+          "brut": "0",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": 56600,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitC": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 55100,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitD": {
+          "v": 0,
+          "brut": "0",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": 52100,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitE": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 71010,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitK1": {
+          "v": 0,
+          "brut": "0",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": 54101,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitK2": {
+          "v": null,
+          "brut": "-",
+          "unite": "µg",
+          "source": "estime",
+          "code": 18066,
+          "const": 54104,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "zinc": {
+          "v": 0.011,
+          "brut": "0,011",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 10300,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "phosphore": {
+          "v": 0,
+          "brut": "0",
+          "unite": "mg",
+          "source": "estime",
+          "code": 18066,
+          "const": 10150,
+          "date": "2025-11-03",
+          "trace": false
+        }
+      },
+      "notes": "Analyses officielles du contrôle sanitaire (Agence régionale de santé), lues le 31/12/2026 sur Hub'Eau (hubeau.eaufrance.fr, commune 34172, réseau 034001317). La médiane ignore les rares analyses faussées par un adoucisseur d'immeuble. L'autre réseau de la ville (Valedeau) donne presque la même eau. Le zinc et les autres nutriments, non mesurés dans ces analyses, viennent de l'eau du robinet moyenne de Ciqual. Une carafe filtrante ou un adoucisseur change le calcium et le magnésium."
+    },
+    {
       "id": "jus_orange",
       "nom": "Jus d'orange (brique 20 cl)",
       "categorie": "Boissons",

@@ -181,6 +181,11 @@ function rafraichir() {
   if (actif) $(`#${actif}`)?.focus();
   const rappel = C.rappelPesee(etat.jour, etat.pesees);
   for (const id of ["#rappel-aliments", "#rappel-poids"]) $(id).hidden = !rappel;
+  for (const p of document.querySelectorAll("[data-bu]")) {
+    const litres = etat.journal.reduce((s, e) => s + (e.alimentId === p.dataset.bu ? e.quantite : 0), 0);
+    p.hidden = !litres;
+    p.textContent = `Bu aujourd'hui : ${C.libelleQuantite(parId[p.dataset.bu], litres)}`;
+  }
 }
 
 // Champ de saisie avec unité et message d'erreur. Le texte invalide reste affiché tant qu'il n'est pas corrigé.
@@ -307,11 +312,12 @@ function filtrer(texte) {
 // Rappel du lundi : une pesée par semaine, le lundi matin. Un toucher mène à l'onglet Poids.
 const RAPPEL = '<button class="rappel" id="RAPPEL_ID" data-act="onglet" data-onglet="poids" hidden>Lundi : pense à te peser ce matin.</button>';
 
-// Champ clavier « grammes » : ajout à la touche Entrée ou au bouton « Ajouter » (jamais à la perte du focus).
+// Champ clavier en grammes (en litres pour l'eau) : ajout à la touche Entrée ou au bouton « Ajouter » (jamais à la perte du focus).
 function champGrammes(a) {
+  const [unite, nom] = a.unite === "L" ? ["L", "Litres"] : ["g", "Grammes"];
   return `<div class="ajout-g">
-      <label class="champ" for="g-${a.id}"><span class="visuellement-cache">Grammes de ${esc(a.nom)}</span>
-        <span class="champ-boite"><input id="g-${a.id}" data-grammes="${a.id}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" placeholder="Autre quantité" aria-describedby="g-${a.id}-err"><span class="champ-unite">g</span></span></label>
+      <label class="champ" for="g-${a.id}"><span class="visuellement-cache">${nom} : ${esc(a.nom)}</span>
+        <span class="champ-boite"><input id="g-${a.id}" data-grammes="${a.id}" type="text" inputmode="decimal" enterkeyhint="done" autocomplete="off" spellcheck="false" placeholder="Autre quantité" aria-describedby="g-${a.id}-err"><span class="champ-unite">${unite}</span></span></label>
       <button class="btn btn-principal" data-act="ajouter-g" data-id="${a.id}">Ajouter</button>
     </div>
     <span class="champ-erreur" id="g-${a.id}-err" role="alert" hidden></span>`;
@@ -320,10 +326,10 @@ function champGrammes(a) {
 function htmlAliment(a) {
   const boutons = a.quantites.map((q) => `<button class="q" data-act="ajouter" data-id="${a.id}" data-q="${q}">${esc(C.libelleQuantite(a, q))}</button>`);
   if (a.ajustement_g) boutons.push(`<button class="q q-ajust" data-act="ajouter" data-id="${a.id}" data-q="${a.ajustement_g}">+${a.ajustement_g} g</button>`);
-  // Aliment en pièces : onglets « Pièces | Grammes » ; aliment en grammes : ses boutons puis le champ.
+  // Aliment en pièces : onglets « Pièces | Grammes » ; en grammes ou en litres : ses boutons puis le champ.
   const panneau =
-    a.unite === "g"
-      ? `<div class="grille-q">${boutons.join("")}</div>${champGrammes(a)}`
+    a.unite === "g" || a.unite === "L"
+      ? `<div class="grille-q">${boutons.join("")}</div>${champGrammes(a)}${a.unite === "L" ? `<p class="aide bu" data-bu="${a.id}" role="status" hidden></p>` : ""}`
       : `<div class="segment segment-q" role="group" aria-label="Unité">
           <button data-act="mode-q" data-id="${a.id}" data-mode="pieces" aria-pressed="true">Pièces</button>
           <button data-act="mode-q" data-id="${a.id}" data-mode="grammes" aria-pressed="false">Grammes</button></div>
@@ -388,11 +394,12 @@ function ajouter(id, q, bouton, unite, taille) {
 const libelleEntree = (al, q, unite = al.unite, taille) =>
   unite === "g" ? `${C.libelleQuantite(al, q, "g")} de ${al.nom}` : taille ? C.libelleQuantite(al, q, unite, taille) : `${C.libelleQuantite(al, q)} · ${al.nom}`;
 
-// Ajout depuis le champ « grammes » : validé (1 à 5 000 g), sinon message sous le champ et rien d'ajouté.
+// Ajout depuis le champ : validé (1 à 5 000 g, 0,05 à 10 L), sinon message sous le champ et rien d'ajouté.
 function ajouterGrammes(id) {
   const champ = $(`#g-${id}`);
   const err = $(`#g-${id}-err`);
-  const r = C.lireSaisie(champ.value, C.SAISIE_GRAMMES);
+  const litres = parId[id].unite === "L";
+  const r = C.lireSaisie(champ.value, litres ? C.SAISIE_LITRES : C.SAISIE_GRAMMES);
   if (r.erreur) {
     err.textContent = r.erreur;
     err.hidden = false;
@@ -402,7 +409,7 @@ function ajouterGrammes(id) {
   err.hidden = true;
   champ.setAttribute("aria-invalid", "false");
   champ.value = "";
-  ajouter(id, r.valeur, $(`[data-act="ajouter-g"][data-id="${id}"]`), "g");
+  ajouter(id, r.valeur, $(`[data-act="ajouter-g"][data-id="${id}"]`), litres ? undefined : "g");
 }
 
 // ---------- Fiche d'un aliment ----------
@@ -421,9 +428,10 @@ function ouvrirFiche(id) {
   const a = parId[id];
   const q0 = a.quantites[0];
   const g0 = C.grammesManges(a, q0);
-  const portion = `${C.libelleQuantite(a, q0)}${a.unite !== "g" || a.part_comestible !== 1 ? ` (${C.formater(g0, "g")} g mangés)` : ""}`;
+  const portion = `${C.libelleQuantite(a, q0)}${a.unite !== "L" && (a.unite !== "g" || a.part_comestible !== 1) ? ` (${C.formater(g0, "g")} g mangés)` : ""}`;
   const provenance = (val) => {
     if (val.source === "etiquette") return `Étiquette${val.origine ? ` : ${esc(val.origine)}` : ""}${val.date ? ` (${esc(val.date)})` : ""}`;
+    if (val.source === "analyse") return `Analyse : ${esc(val.origine)} (lue le ${esc(val.date)})`;
     const base = val.codes
       ? `moyenne de ${a.ciqual_melange.map((c) => `Ciqual ${c.code} « ${esc(c.nom)} »`).join(", ")}, constituant${val.consts.length > 1 ? "s" : ""} ${[...new Set(val.consts)].join(", ")}`
       : `Ciqual ${val.code} « ${esc(a.ciqual.nom)} », constituant ${val.const}`;
@@ -449,7 +457,7 @@ function ouvrirFiche(id) {
   ouvrirFeuille(`
     <div class="feuille-tete"><h2><span aria-hidden="true">${a.icone}</span> ${esc(a.nom)}</h2>${a.a_confirmer ? '<span class="badge">à confirmer</span>' : ""}</div>
     <dl class="fiche-meta">
-      <dt>Portion</dt><dd>${esc(portion)}${a.poids_unite_g ? ` · 1 ${esc(a.unite)} = ${C.formater(a.poids_unite_g, "g")} g` : ""}</dd>
+      <dt>Portion</dt><dd>${esc(portion)}${a.poids_unite_g && a.unite !== "L" ? ` · 1 ${esc(a.unite)} = ${C.formater(a.poids_unite_g, "g")} g` : ""}</dd>
       ${a.poids_source ? `<dt>Poids de la portion</dt><dd>${esc(a.poids_source)}</dd>` : ""}
       <dt>Part comestible</dt><dd>${Math.round(a.part_comestible * 100)} %${a.part_comestible_source ? ` · ${esc(a.part_comestible_source)}` : ""}</dd>
       <dt>État</dt><dd>${esc(a.etat)}</dd>
@@ -459,7 +467,7 @@ function ouvrirFiche(id) {
       ${a.facteur_acides_gras !== undefined ? `<dt>Acides gras</dt><dd class="fiche-facteur">Acides gras de l'entrée Ciqual × ${C.formater(a.facteur_acides_gras, "g")}, car l'étiquette donne ${C.formaterNombre(a.valeurs.lipides.v)} g de lipides contre ${C.formaterNombre(a.lipides_ciqual)} g. C'est une estimation : elle suppose que ces graisses ont le même profil que l'entrée Ciqual. Les valeurs « / 100 g » ci-dessous sont celles de la table ; les apports en tiennent compte.</dd>` : ""}
       ${a.notes ? `<dt>Notes</dt><dd>${esc(a.notes)}</dd>` : ""}
     </dl>
-    <p class="aide fiche-grammes">Tu peux aussi ajouter en grammes${a.part_comestible !== 1 ? ` (poids pesé tel que décrit ici, part comestible de ${Math.round(a.part_comestible * 100)} % appliquée)` : ""}.</p>
+    ${a.unite === "L" ? "" : `<p class="aide fiche-grammes">Tu peux aussi ajouter en grammes${a.part_comestible !== 1 ? ` (poids pesé tel que décrit ici, part comestible de ${Math.round(a.part_comestible * 100)} % appliquée)` : ""}.</p>`}
     ${lignes}`);
 }
 

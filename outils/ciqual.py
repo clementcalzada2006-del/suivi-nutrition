@@ -41,6 +41,9 @@ DATE_TABLE = "2025-11-03"
 # { "v": null, "brut": ABSENT_TABLE, "const": null, ... } ; ni total ni marqueur « incomplet » dans l'appli.
 ABSENT_TABLE = "absent de la table"
 
+# Valeurs qui ne viennent pas de la table : jamais écrasées par « remplir », jamais comparées au XML.
+HORS_TABLE = ("etiquette", "analyse")
+
 # Constituants lus directement dans le XML pour les contrôles de cohérence (certains ne sont plus suivis par l'appli).
 CONST_COHERENCE = {
     "energie": 328, "proteines": 25003, "glucides": 31000, "lipides": 40000, "fibres": 34100,
@@ -197,7 +200,7 @@ def remplir():
         valeurs = al["valeurs"] = {k: x for k, x in al.get("valeurs", {}).items() if k in cles}
         for nut in foods["nutriments"]:
             cle = nut["cle"]
-            if valeurs.get(cle, {}).get("source") == "etiquette":
+            if valeurs.get(cle, {}).get("source") in HORS_TABLE:
                 continue  # saisie depuis une étiquette : jamais écrasée
             if "ciqual_melange" in al and nut["ciqual"]:
                 m = valeur_melange(al, nut, compo)
@@ -318,7 +321,7 @@ def verifier(chemin=None):
                 continue
             if val.get("unite") != nut["unite"]:
                 ecarts.append(f"{nom} {cle} : unité {val.get('unite')} ≠ {nut['unite']}")
-            if val.get("source") == "etiquette":
+            if val.get("source") in HORS_TABLE:
                 continue  # contrôlé par la relecture des étiquettes, pas par la table
             if val.get("source") not in ("ciqual", "estime"):
                 ecarts.append(f"{nom} {cle} : source inconnue {val.get('source')!r}")
@@ -390,7 +393,7 @@ def verifier_melange(al, nuts, alims, consts, compo, ecarts):
             continue
         if val.get("unite") != nut["unite"]:
             ecarts.append(f"{nom} {cle} : unité {val.get('unite')} ≠ {nut['unite']}")
-        if val.get("source") == "etiquette":
+        if val.get("source") in HORS_TABLE:
             continue
         n += 1
         if not nut["ciqual"]:

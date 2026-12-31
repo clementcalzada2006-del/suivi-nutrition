@@ -49,6 +49,7 @@ export const quantitesG = (aliment) => aliment.quantites_g ?? QUANTITES_G_DEFAUT
 
 // Bornes du champ « grammes » de l'écran Aliments.
 export const SAISIE_GRAMMES = { min: 1, max: 5000 };
+export const SAISIE_LITRES = { min: 0.05, max: 10 };
 
 // Nutriment absent des 74 constituants de la table (ex. biotine, « ciqual »: []) : aucun total possible.
 export const absentDeLaTable = (n) => Array.isArray(n.ciqual) && n.ciqual.length === 0;
@@ -231,12 +232,12 @@ export function teneurTable(val, n) {
 // Nombre quelconque au format français (virgule décimale), jusqu'à 3 décimales.
 export const formaterNombre = (v) => fmt({ maximumFractionDigits: 4 }).format(v);
 
-// Libellé d'un bouton de quantité : « ½ », « 1 œuf », « 2 œufs », « 150 g ».
+// Libellé d'un bouton de quantité : « ½ », « 1 œuf », « 2 œufs », « 150 g », « 0,5 L ».
 export function libelleQuantite(aliment, q, unite = aliment.unite, taille) {
   if (unite === "g") return `${fmt({ maximumFractionDigits: 1 }).format(q)} g`;
   const t = taille ? aliment.tailles?.find((x) => x.id === taille) : null;
   if (t) return `${fmt({ maximumFractionDigits: 2 }).format(q)} ${q > 1 ? aliment.unite_pluriel : aliment.unite} (${q > 1 ? t.nom_pluriel : t.nom.toLowerCase()})`;
-  const nombre = q === 0.5 ? "½" : fmt({ maximumFractionDigits: 2 }).format(q);
+  const nombre = q === 0.5 && unite !== "L" ? "½" : fmt({ maximumFractionDigits: 2 }).format(q);
   if (q === 0.5) return `${nombre} ${aliment.unite}`;
   return `${nombre} ${q > 1 ? aliment.unite_pluriel : aliment.unite}`;
 }
@@ -375,7 +376,8 @@ export function bilanSemaine({ lundi, aujourdhui, etat, historique, foods, activ
     const tot = Object.fromEntries(["energie", "proteines", "glucides", "lipides"].map((c) => [c, t[c].total]));
     const pesee = etat.pesees.find((p) => p.date === date);
     const dep = date > aujourdhui ? null : depense(activite, poidsDuJour(etat.pesees, date), mg, act);
-    const etatJour = date > aujourdhui ? "à venir" : !journal.length ? "non rempli" : !dep ? "dépense inconnue" : date === aujourdhui ? "en cours" : "rempli";
+    // Rien de mangé (journal vide, ou de l'eau seulement) : le jour ne compte pas comme un déficit.
+    const etatJour = date > aujourdhui ? "à venir" : !(t.energie.total > 0) ? "non rempli" : !dep ? "dépense inconnue" : date === aujourdhui ? "en cours" : "rempli";
     jours.push({
       date,
       nomJour: nomJour(date),

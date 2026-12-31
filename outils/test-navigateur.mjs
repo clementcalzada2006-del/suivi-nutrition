@@ -226,7 +226,7 @@ console.log("\n2. Toute la grille (chaque aliment, chaque quantité, chaque nutr
         essaisTailles++;
       }
     }
-    if (al.unite === "g") continue;
+    if (al.unite === "g" || al.unite === "L") continue; // pas d'onglet « Grammes »
     // Aliment en pièces, onglet « Grammes » : grammes × 1 × part comestible × v / 100 (jamais × poids d'une pièce).
     const bloc = page.locator(`.aliment[data-id="${al.id}"]`);
     await toucher(bloc.locator('[data-act="mode-q"][data-mode="grammes"]'));
@@ -238,7 +238,7 @@ console.log("\n2. Toute la grille (chaque aliment, chaque quantité, chaque nutr
   }
   verif(erreurs.length === 0, `${essais} boutons × ${FOODS.nutriments.length} nutriments : valeur exacte (égalité stricte)`, erreurs.slice(0, 5).join(" ; "));
   verif(essais === FOODS.aliments.reduce((n, a) => n + a.quantites.length + (a.ajustement_g ? 1 : 0), 0), "tous les boutons testés, « +25 g » compris");
-  const attendusG = FOODS.aliments.filter((a) => a.unite !== "g").reduce((n, a) => n + (a.quantites_g ?? [50, 100, 150, 200, 250, 300]).length, 0);
+  const attendusG = FOODS.aliments.filter((a) => a.unite !== "g" && a.unite !== "L").reduce((n, a) => n + (a.quantites_g ?? [50, 100, 150, 200, 250, 300]).length, 0);
   verif(essaisG === attendusG && essaisG > 0, `${essaisG} boutons de grammes des aliments en pièces, tous testés avec la grille`);
   verif(essaisTailles === 20, `tomates cerises : ${essaisTailles} boutons (10 nombres × 2 tailles), poids de chaque taille`);
   verif(FOODS.aliments.some((a) => a.cuisson) && FOODS.aliments.filter((a) => a.facteur_acides_gras !== undefined).length > 5, "la grille couvre la cuisson et le facteur des acides gras");
@@ -1245,6 +1245,34 @@ console.log("\n13. Recherche et gestes");
   await toucher(page.locator('.al-info[data-id="oeuf"]'));
   await toucher(page.locator('#feuille [data-act="fermer"]'));
   verif(await page.locator("#feuille").isHidden(), "animations réduites : la feuille se ferme aussitôt");
+  await ctx.close();
+}
+
+console.log("\n14. Eau du robinet");
+{
+  const { ctx, page } = await nouveauContexte({ viewport: { width: 375, height: 812 } });
+  await ouvrir(page);
+  const eau = page.locator('.aliment[data-id="eau_robinet"]');
+  await ajouter(page, "eau_robinet", 1.5);
+  verif((await eau.locator('[data-act="mode-q"]').count()) === 0 && (await eau.locator(".q").allTextContents()).join() === "0,5 L,1 L,1,5 L,2 L,2,5 L,3 L", "eau : boutons en litres, pas d'onglet Grammes", (await eau.locator(".q").allTextContents()).join());
+  // Champ : litres, Entrée ou bouton « Ajouter ».
+  const champ = page.locator("#g-eau_robinet");
+  await champ.fill("0,75");
+  await champ.press("Enter");
+  const j = (await etatStocke(page)).journal;
+  verif(j.length === 2 && j[1].quantite === 0.75 && !("unite" in j[1]), "champ : 0,75 litre enregistré");
+  verif((await eau.locator(".bu").textContent()) === "Bu aujourd'hui : 2,25 L", "total du jour : 2,25 L", await eau.locator(".bu").textContent());
+  // 2,25 L × 118,4 = 266,4 mg de calcium ; × 8,7 = 19,575 mg de magnésium ; × 22,2 = 49,95 mg de sodium.
+  const t = await totaux(page);
+  verif(proche(t.calcium.total, 266.4) && proche(t.magnesium.total, 19.575) && proche(t.sodium.total, 49.95) && t.energie.total === 0, "2,25 L : 266,4 mg de calcium, 19,575 de magnésium, 49,95 de sodium, 0 kcal");
+  await champ.fill("1500");
+  await toucher(eau.locator('[data-act="ajouter-g"]'));
+  verif((await eau.locator(".champ-erreur").textContent()).includes("entre 0,05 et 10") && (await etatStocke(page)).journal.length === 2, "1500 refusé (litres, pas millilitres)");
+  await toucher(page.locator('.al-info[data-id="eau_robinet"]'));
+  verif((await page.locator('#feuille [data-cle="calcium"]').textContent()).includes("118,4 mg par litre") && (await page.locator('#feuille [data-cle="calcium"] .fiche-prov').textContent()).startsWith("Analyse : contrôle sanitaire") && (await page.locator("#feuille .fiche-grammes").count()) === 0, "fiche : analyse officielle citée");
+  await fermer(page);
+  await onglet(page, "journal");
+  verif((await page.locator(".j-ligne").count()) === 2 && (await page.locator(".j-q").allTextContents()).join(" ; ") === "0,75 L ; 1,5 L", "journal : quantités en litres", (await page.locator(".j-q").allTextContents()).join(" ; "));
   await ctx.close();
 }
 
