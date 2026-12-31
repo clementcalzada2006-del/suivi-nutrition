@@ -1,5 +1,5 @@
 {
-  "date": "2026-11-16",
+  "date": "2026-12-31",
   "avertissement": "Informations générales tirées des avis de l'ANSES et de l'EFSA, pas un avis médical.",
   "sources": {
     "anses_vm_2025": {
@@ -103,13 +103,31 @@
       "url": "https://www.efsa.europa.eu/sites/default/files/2024-05/ul-summary-report.pdf",
       "copie": "sources/efsa/EFSA_2025_UL_synthese.pdf",
       "consulte": "2026-11-16"
+    },
+    "efsa_drv_2017": {
+      "titre": "EFSA (autorité européenne de sécurité des aliments), « Dietary Reference Values for nutrients: Summary report », 2017 : lipides 20 à 35 % de l'énergie (p. 15 et tableau 2), graisses saturées (p. 15-16), eau 2,5 L par jour pour un homme (p. 20 et tableau 2)",
+      "url": "https://www.efsa.europa.eu/sites/default/files/2017_09_DRVs_summary_report.pdf",
+      "copie": "sources/efsa/EFSA_2017_DRV_synthese.pdf",
+      "consulte": "2026-12-31"
+    },
+    "oms_alimentation": {
+      "titre": "OMS, fiche « Healthy diet » : au moins 400 g de fruits et légumes par jour, sans les pommes de terre",
+      "url": "https://cdn.who.int/media/docs/default-source/healthy-diet/healthy-diet-fact-sheet-394.pdf",
+      "copie": "sources/oms/OMS_alimentation_saine.pdf",
+      "consulte": "2026-12-31"
+    },
+    "wcrf_viande": {
+      "titre": "Fonds mondial de recherche contre le cancer (WCRF), « Limit red and processed meat » : 350 à 500 g cuits par semaine au plus, 500 g cuits faisant 700 à 750 g crus",
+      "url": "https://www.wcrf.org/research-policy/evidence-for-our-recommendations/limit-red-processed-meat/",
+      "copie": "sources/oms/WCRF_viande.html",
+      "consulte": "2026-12-31"
     }
   },
   "nutriments": {
     "energie": {
       "role": "L'énergie (en kcal) vient de trois familles de nutriments : les glucides, les lipides et les protéines. Les vitamines, elles, n'apportent pas d'énergie.",
       "sante": "Il en faut forcément, car ton corps dépense de l'énergie en permanence. Tous les aliments qui contiennent des glucides, des lipides ou des protéines en apportent.",
-      "fourchette": "L'appli compare ce que tu manges à ta dépense estimée du jour (onglet Activité, marche et salle comprises). L'ANSES estime le besoin à partir du métabolisme de base et du niveau d'activité physique, et ses fourchettes pour les glucides, lipides et protéines supposent un bilan équilibré entre apports et dépenses.",
+      "fourchette": "L'appli compare ce que tu manges à ta dépense estimée du jour (onglet Activité : calories de l'app Santé et salle comprises). L'ANSES estime le besoin à partir du métabolisme de base et du niveau d'activité physique, et ses fourchettes pour les glucides, lipides et protéines supposent un bilan équilibré entre apports et dépenses.",
       "trop_peu": "Manger moins que ta dépense crée un bilan énergétique négatif : le corps puise dans ses réserves et tu perds du poids. Chez les sportifs de force qui se restreignent, l'Afssa note que le métabolisme des protéines est perturbé et que le principal risque est la fonte musculaire ; elle conseille de garder la même quantité de protéines et de privilégier les glucides. Les régimes très basses calories sont réservés aux personnes en surpoids, avec un suivi médical, et ne doivent pas servir à maigrir quand le poids est normal.",
       "trop": "Les sources lues ne chiffrent pas l'effet d'un surplus d'énergie. L'ANSES relie un apport en lipides au-delà de 40 % de l'énergie à un risque de déséquilibre énergétique, et les sucres en excès à la prise de poids.",
       "sources": [
@@ -136,22 +154,65 @@
       "sante": "Oui, en soignant la qualité : l'ANSES conseille de limiter les sucres, de privilégier les glucides complexes à faible index glycémique et d'avoir assez de fibres. Les sucres viennent notamment des fruits, du miel, des produits laitiers (lactose) et du sucre de table.",
       "fourchette": "L'ANSES conseille que les glucides fassent 40 à 55 % de ton énergie ; l'appli convertit cette fourchette en grammes avec l'énergie que tu as mangée dans la journée. En sèche, l'Afssa conseille aux sportifs de force de privilégier les glucides plutôt que les lipides, ce qui aide à préserver la masse maigre.",
       "trop_peu": "Sous 40 % de l'énergie, l'ANSES estime que le risque de désordres métaboliques peut augmenter. Pendant l'effort, les glucides limitent aussi l'utilisation des acides aminés comme carburant (Afssa).",
-      "trop": "Au-delà de 55 %, l'ANSES voit un risque accru d'insulinorésistance, de diabète, de maladies cardiovasculaires et de certains cancers. Les sucres en excès favorisent aussi la prise de poids, la hausse des triglycérides du sang et les caries ; l'ANSES fixe pour eux une limite maximale (hors lactose et galactose), que l'appli ne suit pas à part.",
+      "trop": "Au-delà de 55 %, l'ANSES voit un risque accru d'insulinorésistance, de diabète, de maladies cardiovasculaires et de certains cancers. Les sucres en excès favorisent aussi la prise de poids, la hausse des triglycérides du sang et les caries ; l'ANSES fixe pour eux une limite (ligne Sucres).",
       "sources": [
         "anses_2016",
         "anses_sucres",
         "afssa_2007_proteines"
       ]
     },
+    "sucres": {
+      "role": "Les sucres (glucose, fructose, saccharose, lactose…) sont les glucides au goût sucré. Ils donnent de l'énergie. Ils sont déjà comptés dans la ligne Glucides.",
+      "sante": "On en trouve dans les fruits, le miel, certains légumes, le lait et le sucre de table. L'ANSES compte de la même façon les sucres des fruits et les sucres ajoutés, car les études ne permettent pas de séparer leurs effets. Les boissons sucrées, jus de fruits compris, posent le plus de problèmes : pas plus d'un verre par jour.",
+      "fourchette": "L'ANSES fixe une limite de 100 g par jour, sans compter les sucres du lait. C'est un maximum, pas un but. Tes aliments contiennent très peu de sucres du lait : l'appli compte donc tout.",
+      "trop_peu": "Les sources lues ne décrivent aucun manque de sucres : ton corps tire aussi son glucose de l'amidon (riz, pain, pommes de terre, lentilles).",
+      "trop": "À partir de 50 g de fructose par jour, soit environ 100 g de sucre, les graisses du sang (triglycérides) augmentent nettement. À la longue, trop de sucres favorise la prise de poids, le diabète de type 2, les maladies cardiovasculaires, certains cancers et les caries.",
+      "sources": [
+        "anses_sucres",
+        "anses_2016"
+      ]
+    },
+    "fibres": {
+      "role": "Les fibres sont des glucides que ton intestin grêle ne digère pas.",
+      "sante": "Oui. En manger assez diminue le risque de maladies cardiovasculaires, de diabète de type 2 et de cancers du côlon, du rectum et du sein (ANSES). Les lentilles, le pain et le riz complets, les légumes et les fruits en apportent.",
+      "fourchette": "L'ANSES donne un apport satisfaisant de 30 g par jour pour un adulte. L'effet protecteur apparaît parfois dès 25 g, plus nettement à 30 g.",
+      "trop_peu": "Tu perds cette protection. Les sources lues ne parlent pas de carence.",
+      "trop": "Les sources lues ne donnent pas de limite.",
+      "sources": [
+        "anses_2016"
+      ]
+    },
     "lipides": {
       "role": "Les lipides (graisses) stockent l'énergie dans le tissu adipeux et construisent les membranes de tes cellules. Ils apportent les acides gras indispensables (oméga 6 et oméga 3) que ton corps ne sait pas fabriquer. Le cholestérol, un autre lipide, sert à fabriquer des hormones comme la testostérone.",
       "sante": "Oui, il en faut, mais tous les acides gras ne se valent pas. On en trouve dans les poissons, les œufs, les fromages, la charcuterie, la viande, les huiles et les graines oléagineuses, et de façon cachée dans des produits transformés comme les viennoiseries.",
-      "fourchette": "L'ANSES conseille 35 à 40 % de ton énergie en lipides : assez pour couvrir les acides gras indispensables tout en prévenant certaines maladies. L'appli convertit cette fourchette en grammes avec l'énergie que tu as mangée dans la journée.",
-      "trop_peu": "Sous 35 %, l'ANSES estime que tu risques de ne pas couvrir tes besoins en acides gras indispensables, et tu t'éloignes de l'objectif de prévention des maladies chroniques visé par la fourchette.",
-      "trop": "Au-delà de 40 %, le risque de déséquilibre énergétique augmente ; environ 43 % des adultes en France dépassent cette borne. Côté qualité, trois acides gras saturés (laurique, myristique, palmitique) favorisent en excès les dépôts de cholestérol dans les artères.",
+      "fourchette": "L'autorité européenne (EFSA) conseille 20 à 35 % de ton énergie en lipides. L'appli convertit cette fourchette en grammes avec l'énergie que tu as mangée dans la journée. L'ANSES vise plus haut, 35 à 40 %, mais pour la population générale, qui mange moins de protéines : en sèche, avec tes protéines et tes glucides, il n'y aurait pas la place.",
+      "trop_peu": "Sous 20 %, on sort de ce qui a été observé sans carence en Europe (EFSA). Tu risques de manquer d'acides gras indispensables et de moins bien absorber les vitamines qui ont besoin de gras pour passer.",
+      "trop": "Au-dessus de 35 %, ce n'est pas forcément un problème si tu bouges et que ton poids est stable (EFSA). Au-delà de 40 %, l'ANSES voit un risque de déséquilibre énergétique. Côté qualité, regarde la ligne Graisses saturées.",
       "sources": [
+        "efsa_drv_2017",
         "anses_lipides",
         "anses_2016"
+      ]
+    },
+    "ags": {
+      "role": "Les graisses saturées font partie des lipides. Ton corps sait les fabriquer : tu n'as pas besoin d'en manger (EFSA).",
+      "sante": "Elles ne se valent pas toutes. Trois d'entre elles (laurique, myristique, palmitique) favorisent en excès les dépôts de cholestérol dans les artères ; d'autres, plus courtes, n'ont pas cet effet. Parmi tes aliments, les plus riches sont le chocolat noir, les fromages et l'huile d'olive.",
+      "fourchette": "L'ANSES conseille 12 % de ton énergie au plus. L'appli le convertit en grammes avec l'énergie que tu as mangée dans la journée.",
+      "trop_peu": "Aucun risque : ton corps en fabrique.",
+      "trop": "Plus tu en manges, plus le « mauvais » cholestérol (LDL) monte. Les remplacer par des oméga 6 diminue le nombre d'accidents cardiovasculaires (EFSA).",
+      "sources": [
+        "anses_lipides",
+        "efsa_drv_2017"
+      ]
+    },
+    "eau": {
+      "role": "L'eau sert à presque toutes les fonctions du corps, surtout à régler sa température.",
+      "sante": "Oui, elle est indispensable. Ce total compte l'eau que tu bois et celle des aliments : une banane, par exemple, en contient environ trois quarts. L'eau de cuisson que le riz ou les lentilles absorbent n'est pas comptée.",
+      "fourchette": "L'EFSA donne 2,5 L par jour pour un homme, boissons et aliments compris, par temps doux et avec une activité modérée. S'il fait chaud ou si tu transpires beaucoup, il t'en faut plus.",
+      "trop_peu": "Perdre plus de 1 % de ton poids en eau sans le compenser fait baisser tes performances physiques et mentales, et gêne le cœur et la régulation de la température.",
+      "trop": "C'est rare, mais boire bien plus vite que tes reins n'éliminent (0,7 à 1 L par heure) peut être dangereux.",
+      "sources": [
+        "efsa_drv_2017"
       ]
     },
     "oleique": {
@@ -168,9 +229,9 @@
     "linoleique": {
       "role": "L'acide linoléique est le chef de file des oméga 6. Il est indispensable : ton corps ne sait pas le fabriquer, alors qu'il en a besoin pour se développer et bien fonctionner. Il sert à fabriquer l'acide arachidonique.",
       "sante": "Oui, il en faut un minimum. Les pages lues ne listent pas ses aliments sources ; elles citent seulement les sources de lipides en général (huiles, graines oléagineuses, produits animaux).",
-      "fourchette": "L'ANSES conseille au moins 4 % de ton énergie, que l'appli convertit en grammes avec l'énergie que tu as mangée dans la journée. Ce niveau vise un total d'acides gras polyinsaturés favorable au cœur, tout en restant assez bas pour garder le rapport acide linoléique / ALA sous 5.",
+      "fourchette": "L'ANSES conseille au moins 4 % de ton énergie, que l'appli convertit en grammes avec l'énergie que tu as mangée dans la journée. Ce niveau vise un total d'acides gras polyinsaturés favorable au cœur.",
       "trop_peu": "Comme il est indispensable, un manque prive ton corps d'un acide gras nécessaire. Les sources lues ne décrivent pas de signes précis de carence.",
-      "trop": "Aucune limite chiffrée n'est donnée pour lui seul. Mais l'ANSES demande d'en limiter l'apport pour garder le rapport acide linoléique / ALA sous 5 : un excès d'acide linoléique, surtout avec peu d'ALA, déséquilibre les oméga 6 et les oméga 3.",
+      "trop": "Aucune limite chiffrée n'est donnée pour lui seul. Selon l'ANSES, l'équilibre avec les oméga 3 compte surtout quand l'ALA, l'EPA et le DHA manquent : regarde d'abord ces trois lignes.",
       "sources": [
         "anses_lipides",
         "anses_2016",
@@ -180,7 +241,7 @@
     "arachidonique": {
       "role": "L'acide arachidonique est un oméga 6 que ton corps fabrique à partir de l'acide linoléique ; c'en est le principal dérivé. Il est dit « conditionnellement indispensable » : il devient indispensable seulement si l'acide linoléique manque.",
       "sante": "Oui, c'est un acide gras essentiel. Les pages lues ne citent pas ses aliments sources.",
-      "fourchette": "L'ANSES ne donne pas de référence pour l'acide arachidonique chez l'adulte : l'appli affiche seulement ton total. Il compte dans le rapport oméga 6 / oméga 3 total de l'onglet Bilan.",
+      "fourchette": "L'ANSES ne donne pas de référence pour l'acide arachidonique chez l'adulte : l'appli affiche seulement ton total.",
       "trop_peu": "Les sources lues ne décrivent pas les effets d'un manque. Si tu manges assez d'acide linoléique, ton corps peut le fabriquer.",
       "trop": "Les sources lues ne donnent ni limite ni effet d'un excès.",
       "sources": [
@@ -191,7 +252,7 @@
       "role": "L'ALA (acide alpha-linolénique) est le chef de file des oméga 3. Il est indispensable et ton corps s'en sert pour fabriquer l'EPA et le DHA. Les oméga 3 sont nécessaires au développement et au fonctionnement de la rétine, du cerveau et du système nerveux.",
       "sante": "Oui. On le trouve dans des végétaux : noix, huiles de colza, de soja, de lin. Ces huiles supportent mal la friture et les fortes chaleurs : garde-les pour l'assaisonnement.",
       "fourchette": "L'ANSES conseille au moins 1 % de ton énergie en ALA, pour prévenir les maladies cardiovasculaires ; l'appli le convertit en grammes avec l'énergie que tu as mangée dans la journée.",
-      "trop_peu": "Un manque d'ALA déséquilibre le rapport entre oméga 6 et oméga 3 (rapport acide linoléique / ALA de l'onglet Bilan). Selon l'ANSES, ce déséquilibre pèse encore plus s'il manque aussi de l'EPA et du DHA.",
+      "trop_peu": "Un manque d'ALA déséquilibre les oméga 6 et les oméga 3. Selon l'ANSES, ce déséquilibre pèse encore plus s'il manque aussi de l'EPA et du DHA.",
       "trop": "Les sources lues ne donnent ni limite supérieure ni effet d'un excès d'ALA.",
       "sources": [
         "anses_omega3",
@@ -295,8 +356,8 @@
     },
     "vitB8": {
       "role": "La vitamine B8 (biotine) aide plusieurs enzymes à fabriquer des acides gras, à produire du glucose et à dégrader certains acides aminés. Ton corps ne sait pas la fabriquer ; tes bactéries intestinales en produisent beaucoup, sans qu'on sache si cela aide à couvrir tes besoins.",
-      "sante": "Oui. La table Ciqual ne donne pas la biotine des aliments, donc l'appli ne peut pas calculer ton total. D'après l'EFSA, citée par l'ANSES, les principales sources sont le foie, les œufs cuits, les champignons et certains fromages ; la viande maigre, les fruits, les céréales et le pain en contiennent moins.",
-      "fourchette": "L'ANSES donne un apport satisfaisant de 40 µg par jour pour un adulte ; l'appli l'affiche pour mémoire, sans total possible.",
+      "sante": "Oui. D'après l'EFSA, citée par l'ANSES, les principales sources sont le foie, les œufs cuits, les champignons et certains fromages ; la viande maigre, les fruits, les céréales et le pain en contiennent moins. La table française Ciqual ne donne pas la biotine : l'appli prend la table allemande (BLS).",
+      "fourchette": "L'ANSES donne un apport satisfaisant de 40 µg par jour pour un adulte.",
       "trop_peu": "La carence est rare. Elle donne des inflammations de la peau (dermatites), une perte de cheveux, des conjonctivites et des troubles de l'équilibre (ataxie).",
       "trop": "La page de l'ANSES ne dit rien d'un excès et ne fixe pas de limite supérieure de sécurité (LSS). L'EFSA (2006) juge le risque faible avec l'alimentation habituelle et les compléments courants, mais manque de données sur les compléments très dosés.",
       "sources": [
@@ -375,7 +436,7 @@
     "vitK2": {
       "role": "La vitamine K2 (ménaquinones) active des protéines qui servent au métabolisme des os. Elle est fabriquée par des bactéries.",
       "sante": "On la trouve surtout dans des produits animaux (foie, bœuf, volaille, jaune d'œuf, produits laitiers fermentés) et dans des produits fermentés. L'ANSES prévient qu'on connaît mal les teneurs des aliments et leur absorption par l'intestin.",
-      "fourchette": "L'ANSES ne donne pas de référence pour la vitamine K2 : sa référence ne porte que sur la K1. L'appli affiche seulement ton total.",
+      "fourchette": "L'ANSES ne donne pas de référence pour la vitamine K2 : sa référence ne porte que sur la K1. L'appli affiche seulement ton total. Beaucoup de ces chiffres viennent de la table allemande (BLS) : prends ce total comme un ordre de grandeur.",
       "trop_peu": "Selon l'ANSES, un manque de K2 fait produire dans les os une ostéocalcine mal activée (« insuffisamment carboxylée ») ; la page n'en décrit pas les conséquences.",
       "trop": "L'ANSES ne donne aucune information sur un excès de vitamine K2.",
       "sources": [
@@ -433,7 +494,7 @@
     "sodium": {
       "role": "Le sodium, apporté surtout par le sel (chlorure de sodium), règle l'équilibre de l'eau dans ton corps et le volume du liquide autour des cellules. Il sert aux nerfs, aux muscles et à l'absorption de l'eau, du glucose et des acides aminés.",
       "sante": "Il en faut, mais on en mange en général trop : l'ANSES note que les Français consomment bien plus de sel que recommandé. Il vient du sel de table, des condiments et sauces, de la charcuterie et du fromage ; en France, la première source de sel est le pain.",
-      "fourchette": "L'ANSES donne deux repères pour un adulte : un apport satisfaisant de 1 500 mg par jour et une limite supérieure de sécurité (LSS) de 2 300 mg. L'appli suit la LSS : le but est de rester en dessous.",
+      "fourchette": "L'ANSES donne deux repères pour un adulte : un apport satisfaisant de 1 500 mg par jour et une limite supérieure de sécurité (LSS) de 2 300 mg. L'appli suit la LSS : le but est de rester en dessous. Le sel que tu ajoutes toi-même n'est pas compté : ton vrai total est plus haut.",
       "trop_peu": "Une carence sévère est rare mais grave : œdème du cerveau, avec malaises, nausées, pertes de connaissance et convulsions. Tu perds du sodium par les urines et par la transpiration.",
       "trop": "Au-delà de la LSS, l'excès de sel est reconnu comme un facteur de risque d'hypertension artérielle, donc de maladies cardiovasculaires. Pour limiter : moins d'aliments très salés, lire les étiquettes, saler moins en cuisine et à table.",
       "sources": [
@@ -480,7 +541,7 @@
     "selenium": {
       "role": "Le sélénium entre dans des enzymes antioxydantes et dans le métabolisme des hormones de la thyroïde. Il contribue aussi aux défenses immunitaires.",
       "sante": "Oui. Sources : certains poissons et fruits de mer, viande, œufs et oléagineux, en particulier la noix du Brésil. Selon l'EFSA, citée par l'ANSES en 2016, en manger plus que nécessaire n'apporte pas de bénéfice démontré.",
-      "fourchette": "L'ANSES donne un apport satisfaisant de 70 µg par jour pour un adulte.",
+      "fourchette": "L'ANSES donne un apport satisfaisant de 70 µg par jour pour un adulte. C'est le total le moins sûr de l'appli : la table note beaucoup d'aliments « moins de 20 », comptés 0, et se contredit parfois. Ton vrai total est donc sans doute plus haut : prends-le comme un ordre de grandeur.",
       "trop_peu": "Des carences ont été vues chez des personnes nourries par perfusion sans sélénium ; elles donnent notamment une faiblesse musculaire.",
       "trop": "La limite supérieure de sécurité (LSS) de l'ANSES est 255 µg par jour (valeur de l'EFSA de 2023). Un excès chronique provoque une sélénose : cheveux cassants, ongles abîmés, lésions de la peau, haleine d'ail (EFSA 2006). La noix du Brésil est une source particulièrement riche.",
       "sources": [
@@ -488,6 +549,16 @@
         "anses_mineraux",
         "anses_2016",
         "efsa_ul_2006"
+      ]
+    },
+    "iode": {
+      "role": "L'iode sert à fabriquer les hormones de la thyroïde. Elles règlent la croissance, la production de chaleur et l'utilisation des glucides et des lipides.",
+      "sante": "Oui, il est indispensable. Les principales sources sont les algues, le sel iodé, les poissons de mer, les coquillages et les crustacés, puis le jaune d'œuf et le lait. Si tu sales avec du sel iodé, l'appli ne le voit pas : ton vrai total est plus haut.",
+      "fourchette": "L'ANSES donne un apport satisfaisant de 150 µg par jour pour un adulte.",
+      "trop_peu": "Un manque fait gonfler la thyroïde (goitre) ; les cas sévères la ralentissent (hypothyroïdie).",
+      "trop": "La limite supérieure de sécurité (LSS) de l'ANSES est 600 µg par jour.",
+      "sources": [
+        "anses_vm_2025"
       ]
     },
     "cuivre": {
@@ -500,29 +571,27 @@
         "anses_vm_2025",
         "anses_2016"
       ]
-    }
-  },
-  "rapports": {
-    "rapport_linoleique_ala": {
-      "role": "Ce rapport divise ta quantité d'acide linoléique (le principal oméga 6) par ta quantité d'ALA (le chef de file des oméga 3).",
-      "sante": "Il mesure l'équilibre entre oméga 6 et oméga 3. L'ANSES le juge peu utile tant que tes besoins en acide linoléique et en ALA sont couverts, mais important en cas de déséquilibre.",
-      "fourchette": "L'ANSES demande de garder ce rapport sous 5 ; c'est pour ça que sa référence en acide linoléique (4 % de l'énergie) n'est pas plus haute.",
-      "trop_peu": "Les sources ne fixent pas de borne basse pour ce rapport.",
-      "trop": "Au-dessus de 5, tu manques d'ALA, tu as trop d'acide linoléique, ou les deux. Selon l'ANSES, ce déséquilibre compte encore plus si tu manques aussi d'EPA et de DHA.",
+    },
+    "fruits_legumes": {
+      "role": "Ce total additionne tes fruits et tes légumes de la journée, en grammes. Le jus d'orange, les pommes de terre et les lentilles n'en font pas partie.",
+      "sante": "Oui. C'est un des liens les mieux prouvés entre alimentation et santé : l'ANSES juge « convaincante » la preuve qu'ils diminuent le risque de maladies cardiovasculaires.",
+      "fourchette": "Au moins 5 portions de 80 g par jour, soit 400 g (repère de l'OMS, repris par l'ANSES). Varie les familles pour avoir des nutriments différents.",
+      "trop_peu": "Le bénéfice commence dès une portion par jour. Chaque portion de plus diminue le risque cardiovasculaire d'environ 4 %.",
+      "trop": "Les sources lues ne donnent pas de limite. Les fruits comptent quand même dans la ligne Sucres.",
       "sources": [
         "anses_2016",
-        "anses_omega3"
+        "oms_alimentation"
       ]
     },
-    "rapport_omega_total": {
-      "role": "Ce rapport divise tous les oméga 6 suivis (acide linoléique + acide arachidonique) par tous les oméga 3 suivis (ALA + EPA + DHA).",
-      "sante": "C'est un indicateur de l'équilibre entre les deux familles d'acides gras essentiels. Les sources lues ne lui donnent pas de valeur cible.",
-      "fourchette": "Aucune référence officielle : l'ANSES ne fixe de limite que pour le rapport acide linoléique / ALA (sous 5). L'appli affiche celui-ci à côté, sans référence.",
-      "trop_peu": "Les sources lues ne disent rien d'un rapport bas.",
-      "trop": "Les sources lues ne donnent pas de seuil. Un rapport élevé signale peu d'oméga 3 par rapport aux oméga 6 ; l'ANSES rappelle que le déséquilibre pèse surtout quand l'ALA, l'EPA et le DHA manquent.",
+    "viande_rouge": {
+      "role": "Ce total additionne la viande autre que la volaille : chez toi, le porc. Il est compté cru et sans l'os, puisque tu pèses ta viande crue. Il s'affiche seulement dans le bilan de la semaine.",
+      "sante": "En quantité limitée. En manger beaucoup augmente le risque de cancer colorectal, avec une preuve jugée « convaincante » par l'ANSES. Le poulet et le poisson n'entrent pas dans cette limite. Le lapin n'est pas cité par l'ANSES : il n'est pas compté.",
+      "fourchette": "L'ANSES demande moins de 500 g par semaine. Comme 500 g de viande cuite font 700 g crue (Fonds mondial de recherche contre le cancer), l'appli prend 700 g crue par semaine, soit 100 g par jour en moyenne.",
+      "trop_peu": "Les sources lues ne fixent pas de minimum.",
+      "trop": "Chaque tranche de 100 g de plus par jour augmente de 10 à 20 % le risque de cancer colorectal, de maladies cardiovasculaires et de diabète de type 2 (ANSES). Limite aussi les cuissons très fortes, comme le barbecue.",
       "sources": [
         "anses_2016",
-        "anses_omega3"
+        "wcrf_viande"
       ]
     }
   }

@@ -1,7 +1,7 @@
 {
-  "profil": "Homme de 18 à 24 ans, sportif de force (musculation) avec un travail actif. Les références ANSES des vitamines et minéraux ne distinguent que l'âge, le sexe, la grossesse et l'allaitement : elles ne changent pas avec le sport, sauf B1 et B3, calculées par MJ de l'énergie mangée dans la journée. Les glucides, lipides et oméga, en % de l'énergie, suivent aussi l'énergie mangée dans la journée. Protéines : référence spécifique aux sportifs de force (Afssa 2007).",
-  "date": "2026-11-23",
-  "explication": "« À atteindre » : apport conseillé par l'ANSES (RNP ou apport satisfaisant). « À ne pas dépasser » : limite. « Fourchette » : part de l'énergie à garder entre deux bornes. Les références exprimées en % de l'énergie ou par MJ sont calculées avec l'énergie que tu as mangée dans la journée, celles par kg avec ta dernière pesée. Sans référence officielle, seul le total est affiché.",
+  "profil": "Homme de 18 à 24 ans, sportif de force (musculation) avec un travail actif. Les références ANSES des vitamines et minéraux ne distinguent que l'âge, le sexe, la grossesse et l'allaitement : elles ne changent pas avec le sport, sauf B1 et B3, calculées par MJ de l'énergie mangée dans la journée. Les glucides, lipides, graisses saturées et oméga, en % de l'énergie, suivent aussi l'énergie mangée dans la journée. Lipides : fourchette européenne (EFSA), celle de l'ANSES étant impossible à tenir en sèche avec les protéines d'un sportif de force. Protéines : référence spécifique aux sportifs de force (Afssa 2007).",
+  "date": "2026-12-31",
+  "explication": "« À atteindre » : apport conseillé par l'ANSES (RNP ou apport satisfaisant), par l'EFSA pour l'eau. « À ne pas dépasser » : limite. « Fourchette » : part de l'énergie à garder entre deux bornes. Les références exprimées en % de l'énergie ou par MJ sont calculées avec l'énergie que tu as mangée dans la journée, celles par kg avec ta dernière pesée. Sans référence officielle, seul le total est affiché.",
   "format": "Pour éditer ce fichier : type min = à atteindre ; max = à ne pas dépasser ; fourchette = entre deux bornes ; null = pas de référence officielle. valeur = quantité par jour dans l'unité du nutriment ; par_kg = par kg de poids corporel ; par_mj = par MJ de l'énergie mangée dans la journée ; pct_ae = % de l'énergie mangée dans la journée, converti en grammes avec kcal_par_g. La ligne Énergie (base « depense ») prend pour repère la dépense estimée du jour (donnees/activite.json).",
   "sources": {
     "anses_vm_2025": {
@@ -33,13 +33,35 @@
       "url": "https://www.anses.fr/fr/content/les-proteines",
       "copie": "sources/anses/les-proteines.html",
       "consulte": "2026-11-04"
+    },
+    "efsa_drv_2017": {
+      "titre": "EFSA (autorité européenne de sécurité des aliments), « Dietary Reference Values for nutrients: Summary report », 2017 : lipides 20 à 35 % de l'énergie (p. 15 et tableau 2), graisses saturées (p. 15-16), eau 2,5 L par jour pour un homme (p. 20 et tableau 2)",
+      "url": "https://www.efsa.europa.eu/sites/default/files/2017_09_DRVs_summary_report.pdf",
+      "copie": "sources/efsa/EFSA_2017_DRV_synthese.pdf",
+      "consulte": "2026-12-31"
+    },
+    "oms_alimentation": {
+      "titre": "OMS, fiche « Healthy diet » : au moins 400 g de fruits et légumes par jour, sans les pommes de terre",
+      "url": "https://cdn.who.int/media/docs/default-source/healthy-diet/healthy-diet-fact-sheet-394.pdf",
+      "copie": "sources/oms/OMS_alimentation_saine.pdf",
+      "consulte": "2026-12-31"
+    },
+    "wcrf_viande": {
+      "titre": "Fonds mondial de recherche contre le cancer (WCRF), « Limit red and processed meat » : 350 à 500 g cuits par semaine au plus, 500 g cuits faisant 700 à 750 g crus",
+      "url": "https://www.wcrf.org/research-policy/evidence-for-our-recommendations/limit-red-processed-meat/",
+      "copie": "sources/oms/WCRF_viande.html",
+      "consulte": "2026-12-31"
     }
   },
   "nutriments": {
     "energie": { "type": "egal", "base": "depense", "note": "Dépense estimée du jour (onglet Activité)." },
     "proteines": { "type": "fourchette", "par_kg": [1.6, 2.5], "source": "afssa_2007_proteines", "note": "En sèche (régime restrictif), au moins 1,6 g/kg/j pour équilibrer le bilan azoté (Afssa 2007, p. 199) ; 2 à 2,5 g/kg/j pour développer la masse musculaire, sans dépasser 2,5 g/kg/j (p. 199-201)." },
     "glucides": { "type": "fourchette", "pct_ae": [40, 55], "kcal_par_g": 4, "source": "anses_2016" },
-    "lipides": { "type": "fourchette", "pct_ae": [35, 40], "kcal_par_g": 9, "source": "anses_lipides" },
+    "sucres": { "type": "max", "valeur": 100, "source": "anses_2016", "note": "Sucres totaux hors lactose et galactose (avis 2016, p. 17-18) : limite à ne pas dépasser, pas un but. Les aliments suivis contiennent très peu de lactose." },
+    "fibres": { "type": "min", "valeur": 30, "source": "anses_2016", "note": "AS (avis 2016, p. 18 et tableau 4)." },
+    "lipides": { "type": "fourchette", "pct_ae": [20, 35], "kcal_par_g": 9, "source": "efsa_drv_2017", "note": "EFSA. L'ANSES conseille 35 à 40 % à la population générale ; avec 1,6 g/kg de protéines et 40 % de glucides, ses minimums dépassent 100 % de l'énergie sous 2 200 kcal environ." },
+    "ags": { "type": "max", "pct_ae": 12, "kcal_par_g": 9, "source": "anses_lipides", "note": "Acides gras saturés totaux : 12 % de l'énergie au plus." },
+    "eau": { "type": "min", "valeur": 2500, "source": "efsa_drv_2017", "note": "AS pour un homme : 2,5 L par jour, eau des boissons et des aliments, pour une température et une activité modérées." },
     "oleique": { "type": "fourchette", "pct_ae": [15, 20], "kcal_par_g": 9, "source": "anses_lipides" },
     "linoleique": { "type": "min", "pct_ae": 4, "kcal_par_g": 9, "source": "anses_lipides" },
     "arachidonique": null,
@@ -57,7 +79,7 @@
     "vitB3": { "type": "min", "par_mj": 1.6, "source": "anses_vm_2025", "note": "RNP en équivalents niacine (EN) par MJ. Ciqual donne la niacine préformée sans le tryptophane : le total sous-estime l'apport en EN." },
     "vitB5": { "type": "min", "valeur": 6, "source": "anses_vm_2025", "note": "AS." },
     "vitB6": { "type": "min", "valeur": 1.7, "source": "anses_vm_2025", "note": "RNP." },
-    "vitB8": { "type": "min", "valeur": 40, "source": "anses_vm_2025", "note": "AS. Ciqual 2025 ne donne pas la biotine : aucun total possible, la référence est indiquée pour mémoire." },
+    "vitB8": { "type": "min", "valeur": 40, "source": "anses_vm_2025", "note": "AS." },
     "vitB9": { "type": "min", "valeur": 330, "source": "anses_vm_2025", "note": "RNP, µg d'équivalents folates alimentaires (EFA = DFE)." },
     "vitB12": { "type": "min", "valeur": 4, "source": "anses_vm_2025", "note": "AS." },
     "calcium": { "type": "min", "valeur": 1000, "source": "anses_vm_2025", "note": "RNP 18-24 ans (950 mg à partir de 25 ans)." },
@@ -67,15 +89,11 @@
     "phosphore": { "type": "min", "valeur": 550, "source": "anses_vm_2025", "note": "AS." },
     "zinc": { "type": "min", "valeur": 11.7, "source": "anses_vm_2025", "note": "RNP pour 600 mg/j de phytates (niveau intermédiaire, les phytates ne sont pas suivis) ; 9,4 mg pour 300 mg/j, 14,0 mg pour 900 mg/j." },
     "selenium": { "type": "min", "valeur": 70, "source": "anses_vm_2025", "note": "AS." },
+    "iode": { "type": "min", "valeur": 150, "source": "anses_vm_2025", "note": "AS ; LSS 600 µg." },
     "cuivre": { "type": "min", "valeur": 1.9, "source": "anses_vm_2025", "note": "AS." },
     "manganese": { "type": "min", "valeur": 2.8, "source": "anses_2016", "note": "AS de 2016 (avis, tableau 2) : la page ANSES de 2025 ne donne pas de référence pour le manganèse." },
-    "sodium": { "type": "max", "valeur": 2300, "source": "anses_vm_2025", "note": "LSS (limite supérieure de sécurité) ; l'AS est de 1 500 mg." }
-  },
-  "rapport_omega6_omega3": {
-    "calcul": "acide linoléique / ALA",
-    "type": "max",
-    "valeur": 5,
-    "source": "anses_2016",
-    "note": "L'ANSES demande de respecter un rapport acide linoléique / ALA inférieur à 5 (avis 2016, p. 16). Le rapport oméga 6 / oméga 3 total, (linoléique + arachidonique) / (ALA + EPA + DHA), est affiché à côté, sans référence."
+    "sodium": { "type": "max", "valeur": 2300, "source": "anses_vm_2025", "note": "LSS (limite supérieure de sécurité) ; l'AS est de 1 500 mg." },
+    "fruits_legumes": { "type": "min", "valeur": 400, "source": "anses_2016", "note": "5 portions de 80 g par jour (avis 2016, p. 28 ; OMS), sans les jus, les pommes de terre ni les légumes secs." },
+    "viande_rouge": { "type": "max", "valeur": 100, "source": "wcrf_viande", "note": "ANSES 2016 (p. 27-29) : moins de 500 g par semaine. 500 g cuits font 700 g crus (WCRF), soit 100 g crus sans os par jour en moyenne." }
   }
 }

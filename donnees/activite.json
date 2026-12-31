@@ -1,6 +1,7 @@
 {
-  "explication": "Dépense du jour = dépense de repos × facteur d'une journée sédentaire + marche + salle. Repos : formule de Cunningham, avec la masse maigre = poids × (1 − masse grasse). La marche et la salle remplacent du temps passé assis : on ajoute (MET de l'activité − MET de la position assise) × poids × durée, 1 MET valant environ 1 kcal par kg et par heure (Compendium).",
+  "explication": "Dépense du jour = dépense de repos × facteur d'une journée sédentaire + calories actives de l'app Santé + salle. Repos : formule de Cunningham, avec la masse maigre = poids × (1 − masse grasse). L'énergie active de l'app Santé ne contient pas l'énergie au repos : elle s'ajoute telle quelle. L'iPhone l'estime avec tes pas, ta distance et les étages montés ; il ne voit pas la salle. La salle remplace du temps passé assis : on ajoute (MET de l'effort − MET de la position assise) × poids × durée, 1 MET valant environ 1 kcal par kg et par heure (Compendium).",
   "sources": {
+    "apple_sante": "Apple, guide de l'iPhone : les capteurs mesurent les pas, la distance et les étages montés pour estimer les calories brûlées (https://support.apple.com/fr-fr/guide/iphone/iph4c34a8a95/ios). HealthKit : l'énergie active ne comprend pas l'énergie au repos (https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/activeenergyburned). Consulté le 31/12/2026.",
     "cunningham_1991": "Cunningham JJ. Body composition as a determinant of energy expenditure: a synthetic review and a proposed general prediction equation. Am J Clin Nutr 1991;54:963-969. Résumé : REE = 370 + 21,6 × FFM.",
     "fao_2004": "FAO/WHO/UNU. Human energy requirements, Report of a Joint FAO/WHO/UNU Expert Consultation, 2004, chapitre 5, tableau 5.1 (journée sédentaire : total 36,7 = PAL 1,53, dont 1 h de marche à 3,2 et la position assise à 1,5). https://www.fao.org/4/y5686e/y5686e07.htm",
     "compendium_2024": "Herrmann SD et al. 2024 Adult Compendium of Physical Activities: a third update of the energy costs of human activities. J Sport Health Sci 2024;13(1):6-12. doi:10.1016/j.jshs.2023.10.010. Valeurs consultées sur https://pacompendium.com le 04/11/2026."
@@ -9,7 +10,7 @@
   "masse_grasse_pct_defaut": 15,
   "facteur_journee_sedentaire": {
     "valeur": 1.4583333333333333,
-    "calcul": "(36,7 − 3,2 + 1,5) / 24 : l'heure de marche du tableau 5.1 est remplacée par une heure assise, car la marche est comptée à part (pas de l'iPhone)",
+    "calcul": "(36,7 − 3,2 + 1,5) / 24 : l'heure de marche du tableau 5.1 est remplacée par une heure assise, car la marche est comptée à part (énergie active de l'app Santé)",
     "source": "fao_2004"
   },
   "met_assis": { "valeur": 1.5, "source": "fao_2004", "note": "Coefficient de la position assise du tableau FAO (PAR 1,5, multiple du métabolisme de base) que remplacent la marche et la salle ; il est utilisé ici comme un MET, ce qui fait un écart de quelques kcal par heure d'activité (environ 5 %)." },
@@ -18,7 +19,7 @@
     "code": "17190",
     "description": "Walking, 2.8 to 3.4 mph, level, moderate pace, firm surface",
     "vitesse_kmh": 5,
-    "note": "5 km/h, milieu de la plage du code 17190 (4,5 à 5,5 km/h). Seule la distance de l'iPhone entre dans le calcul ; les pas sont affichés.",
+    "note": "Sert seulement aux journées notées en kilomètres, avant le 31/12/2026. 5 km/h, milieu de la plage du code 17190 (4,5 à 5,5 km/h).",
     "source": "compendium_2024"
   },
   "salle": {
@@ -29,6 +30,21 @@
     "minutes_repos_par_serie": 4,
     "note": "Toutes les séries sont menées jusqu'à l'échec, d'où le code 02050 (effort vigoureux, 6,0 MET), appliqué au seul temps d'effort : dépense ajoutée = séries × minutes d'effort / 60 × (6,0 − 1,5) × poids. Le repos de 4 min entre les séries ne dépense rien de plus que la position assise, déjà comptée dans la journée sédentaire. Durée affichée = séries × (1 min d'effort + 4 min de repos). La durée de l'effort et du repos par série sont des hypothèses, pas des valeurs publiées. Échauffement non compté.",
     "source": "compendium_2024"
+  },
+  "creatine": {
+    "explication": [
+      "Dans les calculs, rien. Aucune référence officielle ne change la dépense, les glucides, les protéines ou les vitamines quand on prend de la créatine. Une étude a mesuré environ 2,5 % de dépense au repos en plus : c'est trop peu sûr pour l'ajouter.",
+      "Sur la balance, oui. Elle fait retenir de l'eau : souvent 0,5 à 2 kg les premières semaines, et ce n'est pas du gras. Ta dépense estimée monte un peu avec ton poids (environ 27 kcal par jour pour 1 kg).",
+      "À la salle, oui. L'Union européenne reconnaît que 3 g par jour améliorent les performances sur des efforts courts, intenses et répétés.",
+      "C'est la régularité qui compte. Avec 3 g par jour, les réserves des muscles montent d'environ 20 % en 28 jours ; après l'arrêt, elles reviennent au départ en 30 jours."
+    ],
+    "sources": [
+      "Hultman E et al. Muscle creatine loading in men. J Appl Physiol 1996 (PMID 8828669).",
+      "Arciero PJ et al. Comparison of creatine ingestion and resistance training on energy expenditure and limb blood flow. Metabolism 2001 (PMID 11735088).",
+      "Huso ME et al. Creatine supplementation influences substrate utilization at rest. J Appl Physiol 2002 (PMID 12391059).",
+      "Desai I et al. The effect of creatine supplementation on lean body mass with and without resistance training. Nutrients 2025 (PMID 40292479).",
+      "Règlement (UE) n° 432/2012, allégations de santé autorisées : créatine, 3 g par jour (https://www.legislation.gov.uk/eur/2012/432/annex)."
+    ]
   },
   "groupes_exercices": [
     { "id": "pecs", "nom": "Pecs", "icone": "💪" },

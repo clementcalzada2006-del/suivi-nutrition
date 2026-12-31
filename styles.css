@@ -81,9 +81,9 @@
 html {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
-  touch-action: manipulation; /* pas de zoom au double toucher ; le zoom à deux doigts reste possible */
+  touch-action: pan-x pan-y; /* ni zoom au double toucher ni zoom à deux doigts : demandé par l'utilisateur */
 }
-button, a, input, summary, label, select, textarea, [data-act] { touch-action: manipulation; }
+button, a, input, summary, label, select, textarea, [data-act] { touch-action: pan-x pan-y; }
 body {
   margin: 0;
   background: var(--fond);
@@ -278,7 +278,7 @@ main { max-width: 640px; margin: 0 auto; padding: 18px 20px 8px; }
 .vol { position: fixed; left: 0; top: 0; z-index: 60; width: 48px; height: 48px; display: grid; place-items: center; font-size: 34px; line-height: 1; pointer-events: none; }
 
 /* ---------- Champs de saisie ---------- */
-.champs2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.champs2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; }
 .champ { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .champ-nom { font-size: 15px; color: var(--texte2); }
 .champ-boite { display: flex; align-items: center; gap: 6px; min-height: 54px; padding: 0 18px; border-radius: var(--r-ligne); background: var(--sur-tuile); transition: box-shadow 0.2s; }
@@ -339,7 +339,6 @@ main { max-width: 640px; margin: 0 auto; padding: 18px 20px 8px; }
 .nut-val { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .nut-ref { font-size: 14px; color: var(--texte2); margin-top: 5px; font-variant-numeric: tabular-nums; }
 .nut-ref b { color: var(--texte); font-weight: 600; }
-.ligne-nut.absent .nut-nom, .ligne-nut.absent .nut-val { color: var(--texte3); }
 .nut-zone { border-radius: 14px; margin: -7px -10px; padding: 7px 10px; transition: background 0.2s; }
 .nut-zone[role="button"] { cursor: pointer; }
 .nut-zone[role="button"]:active { background: var(--rempli); }
@@ -400,6 +399,16 @@ details li { margin-bottom: 8px; }
 .sj-etat { font-size: 15px; color: var(--texte3); }
 .sj-etat::first-letter { text-transform: uppercase; }
 .sj-en-cours .sj-etat { margin-left: auto; }
+
+/* Repères de la semaine : chaque ligne ouvre l'explication du nutriment */
+.reperes button { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border: none; background: none; text-align: left; line-height: 1.3; }
+.reperes button + button { border-top: 0.5px solid var(--trait); }
+.reperes button:active { opacity: 0.5; }
+.reperes button::after { content: ""; width: 7px; height: 7px; flex: none; margin-right: 1px; border: solid var(--icone); border-width: 0 1.8px 1.8px 0; transform: rotate(-45deg); }
+.reperes span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.reperes b { flex: none; font-weight: 650; font-variant-numeric: tabular-nums; }
+.a-baisser b { color: var(--alerte); }
+.moyennes { margin: 36px 0 12px; }
 
 /* Rappel du lundi (pesée hebdomadaire) */
 .rappel {
@@ -534,7 +543,7 @@ h3 + .fiche-ligne { border-top: none; }
 
 /* ---------- Toast ---------- */
 .toast {
-  position: fixed; left: 12px; right: 12px; bottom: calc(var(--pied) + var(--barre) + 10px); z-index: 50; max-width: 520px; margin: 0 auto;
+  position: fixed; left: 12px; right: 12px; bottom: calc(var(--pied) + var(--barre) + 10px); z-index: 39; max-width: 520px; margin: 0 auto;
   display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 56px; padding: 4px 6px 4px 22px; border-radius: 28px;
   background: rgba(29, 29, 31, 0.94); color: #fff; font-size: 15px; font-weight: 500; line-height: 1.3; box-shadow: 0 8px 28px rgba(0, 0, 0, 0.2);
   transform: translateY(24px) scale(0.94); opacity: 0; transition: transform 0.4s var(--ressort), opacity 0.2s; pointer-events: none;

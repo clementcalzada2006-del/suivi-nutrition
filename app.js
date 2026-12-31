@@ -3,11 +3,13 @@ import * as C from "./calculs.js";
 import * as S from "./stockage.js";
 
 const $ = (s, r = document) => r.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// Texte vers HTML. Espaces insécables du français : jamais « ; », « : », « % » ou une unité seuls en début de ligne.
+const esc = (s) => String(s ?? "").replace(/« /g, "«\u00a0").replace(/ (?=[»;:!?%])/g, "\u00a0").replace(/(\d) (?=(?:kcal|[mµk]?g|L|min|jours?)\b)/g, "$1\u00a0").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 const ONGLETS = ["aliments", "journal", "bilan", "activite", "poids"];
 const GROUPES_BILAN = [
   { groupe: "macros", titre: "Macros" },
+  { groupe: "aliments", titre: "Familles d'aliments" },
   { groupe: "omega", titre: "Oméga" },
   { groupe: "vitamines", titre: "Vitamines" },
   { groupe: "mineraux", titre: "Minéraux" },
@@ -18,8 +20,8 @@ let foods, refs, activite, explications, parId, nutParCle;
 let etat, historique;
 // Champs saisis au clavier : bornes de validation (lues par calculs.lireSaisie).
 const CHAMPS = {
-  pas: { min: 0, max: 200000, entier: true },
-  km: { min: 0, max: 300 },
+  sante: { min: 0, max: 10000 },
+  hier: { min: 0, max: 10000 },
   poids: { min: 30, max: 300 },
 };
 const icone = (dessin, classe = "") => `<svg viewBox="0 0 24 24" aria-hidden="true"${classe && ` class="${classe}"`}>${dessin}</svg>`;
@@ -27,7 +29,7 @@ const CROIX = icone('<path d="M6 6l12 12M18 6L6 18"/>');
 const INFO = icone('<circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5M12 7.6v.1"/>');
 const COCHE = icone('<path pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/>');
 
-const ui = { bilanVue: "jour", lundi: null, saisie: {}, onglet: "aliments", replies: new Set(), ouvert: null, poids: null, manquantsOuverts: new Set(), presse: "" };
+const ui = { bilanVue: "jour", lundi: null, saisie: {}, onglet: "aliments", replies: new Set(), ouvert: null, poids: null, manquantsOuverts: new Set() };
 
 // ---------- Démarrage ----------
 
@@ -77,9 +79,10 @@ async function demarrer() {
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 
+// L'historique d'abord : si la place manque à minuit, la veille reste dans l'état enregistré au lieu de disparaître.
 function sauver() {
-  S.enregistrerEtat(etat);
   S.enregistrerHistorique(historique);
+  S.enregistrerEtat(etat);
   $("#bandeau-stockage").hidden = S.stockageDisponible();
 }
 
@@ -89,6 +92,7 @@ function verifierJour(afficher = true) {
   if (!r) return;
   etat = r.etat;
   historique = r.historique;
+  ui.saisie = {}; // une saisie refusée la veille ne reste pas affichée
   sauver();
   if (afficher) {
     cacherToast(); // un « Annuler » de la veille ne doit pas agir sur la nouvelle journée
@@ -218,15 +222,22 @@ function surSaisie(input) {
     ui.poids = r.valeur;
     return true;
   }
+  const veille = cle === "hier" && hier(); // lue avant le changement de jour éventuel
   verifierJour();
-  etat.activite[cle] = r.valeur;
+  (veille || etat).activite.sante = r.valeur;
   sauver();
   const ctx = contexte();
   rendreEntete(ctx);
   rendreBilan(ctx);
   $("#a-depense-carte").innerHTML = htmlDepense(ctx.dep);
+  $("#avis-sante").hidden = !santeElevee(ctx.dep);
   return true;
 }
+
+// Journée d'hier dans l'historique (undefined si l'appli n'a rien archivé pour hier).
+const hier = () => historique.filter((h) => h.motif === "minuit" && h.jour === C.decalerJour(etat.jour, -1)).at(-1);
+// Des calories actives au niveau du repos : sans doute le total de la journée recopié à la place.
+const santeElevee = (dep) => !!dep && [etat, hier()].some((j) => j?.activite.sante >= dep.repos);
 
 // ---------- Onglets ----------
 
@@ -415,13 +426,28 @@ function ajouterGrammes(id) {
 // ---------- Fiche d'un aliment ----------
 
 // Entrée Ciqual d'un aliment, ou mélange de plusieurs entrées (parts).
+const enPourcent = (part) => `${C.formaterNombre(Math.round(part * 1000) / 10)} %`;
 function entreeCiqual(a) {
   const date = ` (table du ${esc(foods.table_ciqual.date)})`;
-  if (a.ciqual_melange) {
-    const parts = a.ciqual_melange.map((c) => `${C.formaterNombre(Math.round(c.part * 1000) / 10)} % de ${c.code} « ${esc(c.nom)} »`).join(", ");
-    return `<dt>Entrées Ciqual</dt><dd>Moyenne : ${parts}${date}</dd>`;
-  }
+  if (a.ciqual_melange) return `<dt>Entrées Ciqual</dt><dd>Moyenne : ${a.ciqual_melange.map((c) => `${enPourcent(c.part)} de ${c.code} « ${esc(c.nom)} »`).join(", ")}${date}</dd>`;
   return `<dt>Entrée Ciqual</dt><dd>${a.ciqual.code} « ${esc(a.ciqual.nom)} »${date}</dd>`;
+}
+
+// Nom de chaque entrée de table citée par un aliment, par code.
+const nomsEntrees = (a) => Object.fromEntries([a.ciqual, a.ciqual_melange, a.graisses, Object.values(a.voisins ?? {}), a.bls].flat(2).filter(Boolean).map((e) => [e.code, e.nom]));
+
+// Dates AAAA-MM-JJ d'un texte en JJ/MM/AAAA (les noms de fichiers ne bougent pas).
+const enClair = (s) => String(s).replace(/(^|[ («])(\d{4})-(\d\d)-(\d\d)/g, "$1$4/$3/$2");
+
+// Oméga d'un produit à étiquette : d'où ils viennent, et le facteur qui les ramène aux lipides de l'étiquette (tu quand il ne change rien).
+function acidesGras(a) {
+  const f = a.facteur_acides_gras, arrondi = (x) => C.formaterNombre(Math.round(x * 100) / 100);
+  const facteur = f !== undefined && Math.abs(f - 1) >= 0.005 ? ` × ${arrondi(f)}, car l'étiquette donne ${arrondi(a.valeurs.lipides.v)} g de lipides contre ${arrondi(a.lipides_ciqual)} g` : "";
+  if (!a.graisses && !facteur) return "";
+  const origine = a.graisses
+    ? `Oméga calculés sur la recette : ${a.graisses.map((g) => `${enPourcent(g.part)} de « ${g.nom} »`).join(", ")}${facteur && ", le tout"}`
+    : "Acides gras de l'entrée Ciqual";
+  return `<dt>Acides gras</dt><dd class="fiche-facteur">${esc(`${origine}${facteur}. C'est une estimation${a.graisses ? "" : " : elle suppose que ces graisses ont le même profil que l'entrée Ciqual"}.${facteur && " Les valeurs « / 100 g » ci-dessous sont celles de la table ; les apports en tiennent compte."}`)}</dd>`;
 }
 
 function ouvrirFiche(id) {
@@ -429,32 +455,37 @@ function ouvrirFiche(id) {
   const q0 = a.quantites[0];
   const g0 = C.grammesManges(a, q0);
   const portion = `${C.libelleQuantite(a, q0)}${a.unite !== "L" && (a.unite !== "g" || a.part_comestible !== 1) ? ` (${C.formater(g0, "g")} g mangés)` : ""}`;
+  const noms = nomsEntrees(a);
+  // Viande pesée avec l'os : la table compte 100 g mangés, la portion des grammes pesés.
+  const [manges, peses] = a.part_comestible !== 1 ? [" mangés", " pesés"] : ["", ""];
   const provenance = (val) => {
     if (val.source === "etiquette") return `Étiquette${val.origine ? ` : ${esc(val.origine)}` : ""}${val.date ? ` (${esc(val.date)})` : ""}`;
     if (val.source === "analyse") return `Analyse : ${esc(val.origine)} (lue le ${esc(val.date)})`;
+    const entrees = (table) => (val.codes ?? [val.code]).map((c) => `${table}${c} « ${esc(noms[c])} »`).join(", ");
+    if (val.source === "bls") return `Table allemande BLS 4.0 : ${entrees("")}`;
+    if (val.brut.startsWith("recette")) return `Estimé d'après la recette : ${entrees("Ciqual ")}`;
     const base = val.codes
-      ? `moyenne de ${a.ciqual_melange.map((c) => `Ciqual ${c.code} « ${esc(c.nom)} »`).join(", ")}, constituant${val.consts.length > 1 ? "s" : ""} ${[...new Set(val.consts)].join(", ")}`
-      : `Ciqual ${val.code} « ${esc(a.ciqual.nom)} », constituant ${val.const}`;
+      ? `moyenne de ${entrees("Ciqual ")}, constituant${val.consts.length > 1 ? "s" : ""} ${[...new Set(val.consts)].join(", ")}`
+      : `${entrees("Ciqual ")}, constituant ${val.const}`;
     return val.source === "estime" ? `Estimé : aliment voisin ${base}` : base;
   };
-  const lignes = GROUPES_BILAN.map(({ groupe, titre }) => {
+  const lignes = GROUPES_BILAN.filter((g) => g.groupe !== "aliments").map(({ groupe, titre }) => {
     const nuts = foods.nutriments.filter((n) => n.groupe === groupe);
     return `<h3>${titre}</h3>${nuts
       .map((n) => {
         const val = a.valeurs[n.cle];
         const nul = val?.v === null || val?.v === undefined;
-        const absent = C.absentDeLaTable(n);
         const p100 = esc(C.teneurTable(val, n)); // chiffre officiel, tel qu'écrit dans la table
-        const ppor = absent ? "absente de Ciqual" : nul ? "non disponible" : C.formaterNutriment(C.apport(a, q0, n.cle), n);
+        const ppor = nul ? "non disponible" : C.formaterNutriment(C.apport(a, q0, n.cle), n.affichage === "L" && a.unite !== "L" ? { unite: "g" } : n);
         return `<div class="fiche-ligne${nul ? " nul" : ""}" data-cle="${n.cle}">
           <div class="fiche-nom">${esc(n.nom)}</div>
-          <div class="fiche-vals"><span class="fiche-100">${p100}<small> / 100 g</small></span><span>${ppor}<small> / ${esc(C.libelleQuantite(a, q0))}</small></span></div>
-          <div class="fiche-prov">${absent ? esc(n.note || "Absente de la table Ciqual 2025") : val ? provenance(val) : "non disponible"}${val?.trace ? " · traces ou valeur sous le seuil" : ""}</div>
+          <div class="fiche-vals"><span class="fiche-100">${p100}<small> / 100 g${manges}</small></span><span>${ppor}<small> / ${esc(C.libelleQuantite(a, q0))}${peses}</small></span></div>
+          <div class="fiche-prov">${val ? provenance(val) : "non disponible"}${val?.trace ? " · traces ou valeur sous le seuil" : ""}</div>
         </div>`;
       })
       .join("")}`;
   }).join("");
-  ouvrirFeuille(`
+  ouvrirFeuille(enClair(`
     <div class="feuille-tete"><h2><span aria-hidden="true">${a.icone}</span> ${esc(a.nom)}</h2>${a.a_confirmer ? '<span class="badge">à confirmer</span>' : ""}</div>
     <dl class="fiche-meta">
       <dt>Portion</dt><dd>${esc(portion)}${a.poids_unite_g && a.unite !== "L" ? ` · 1 ${esc(a.unite)} = ${C.formater(a.poids_unite_g, "g")} g` : ""}</dd>
@@ -464,11 +495,11 @@ function ouvrirFiche(id) {
       ${entreeCiqual(a)}
       ${a.tailles ? `<dt>Tailles</dt><dd>${a.tailles.map((t) => `${esc(t.nom)} : ${C.formaterNombre(t.poids_g)} g (${esc(t.source)})`).join(" ; ")}</dd>` : ""}
       ${a.cuisson ? `<dt>Cuisson</dt><dd class="fiche-cuisson">${Math.round(a.cuisson.retention_lipides * 100)} % du gras gardé (${esc(a.cuisson.methode)}) : lipides et acides gras × ${C.formaterNombre(a.cuisson.retention_lipides)}, énergie diminuée de 9 kcal par gramme de lipides perdu. Les valeurs « / 100 g » ci-dessous sont celles de la table ; les apports en tiennent compte. <span class="citation">${esc(a.cuisson.source)}</span></dd>` : ""}
-      ${a.facteur_acides_gras !== undefined ? `<dt>Acides gras</dt><dd class="fiche-facteur">Acides gras de l'entrée Ciqual × ${C.formater(a.facteur_acides_gras, "g")}, car l'étiquette donne ${C.formaterNombre(a.valeurs.lipides.v)} g de lipides contre ${C.formaterNombre(a.lipides_ciqual)} g. C'est une estimation : elle suppose que ces graisses ont le même profil que l'entrée Ciqual. Les valeurs « / 100 g » ci-dessous sont celles de la table ; les apports en tiennent compte.</dd>` : ""}
+      ${acidesGras(a)}
       ${a.notes ? `<dt>Notes</dt><dd>${esc(a.notes)}</dd>` : ""}
     </dl>
     ${a.unite === "L" ? "" : `<p class="aide fiche-grammes">Tu peux aussi ajouter en grammes${a.part_comestible !== 1 ? ` (poids pesé tel que décrit ici, part comestible de ${Math.round(a.part_comestible * 100)} % appliquée)` : ""}.</p>`}
-    ${lignes}`);
+    ${lignes}`));
 }
 
 // ---------- Journal ----------
@@ -521,7 +552,7 @@ function supprimer(id) {
 function demanderRaz() {
   ouvrirFeuille(`
     <h2>Remettre la journée à zéro ?</h2>
-    <p>Le journal et l'activité du jour (pas, distance, exercices de salle, créatine) seront vidés. Une copie est gardée dans l'historique de l'appareil. Les pesées ne bougent pas.</p>
+    <p>Le journal et l'activité du jour (calories de l'app Santé, exercices de salle, créatine) seront vidés. Une copie est gardée dans l'historique de l'appareil. Les pesées ne bougent pas.</p>
     <div class="rangee"><button class="btn btn-large" data-act="fermer">Garder</button>
     <button class="btn btn-large btn-danger" data-act="raz-ok">Remettre à zéro</button></div>`, false);
 }
@@ -532,6 +563,7 @@ function razManuelle() {
   const r = C.remiseAZero(etat, historique, "manuel", new Date());
   etat = r.etat;
   historique = r.historique;
+  ui.saisie = {};
   sauver();
   rafraichir();
   toast("Journée remise à zéro", () => {
@@ -564,8 +596,31 @@ function bilanCourant() {
   return C.bilanSemaine({ lundi, aujourdhui: etat.jour, etat, historique, foods, activite });
 }
 
+// Repères de la semaine, sur la moyenne des jours terminés : le résumé (en haut) et le détail par nutriment (en bas).
+function reperesSemaine(b) {
+  const t = C.moyennesSemaine(b, foods);
+  if (!t) return ['<section class="carte" id="reperes"><h2>Tes repères santé</h2><p class="aide">Ils apparaissent dès qu\'un jour de la semaine est terminé et rempli.</p></section>', ""];
+  const n = b.totaux.jours;
+  const contexteRef = { poids: C.poidsDuJour(etat.pesees, b.dimanche), depense: b.totaux.depense / n, energie: t.energie.total };
+  const r = C.resumeReperes(t, refs, foods, contexteRef);
+  const liste = (titre, classe, l) =>
+    l.length
+      ? `<h3>${titre}</h3><div class="reperes ${classe}">${l.map((x) => `<button data-act="explication" data-cle="${x.cle}"><span>${esc(x.nom.replace(/ \(.*\)$/, ""))}</span><b>${Math.round(x.pct)}\u00a0%</b></button>`).join("")}</div>`
+      : "";
+  const total = Object.values(r).flat().length;
+  return [
+    `<section class="carte" id="reperes" data-bons="${r.bons.length}" data-total="${total}"><h2>Tes repères santé</h2>
+      <p class="gros">${r.bons.length} repères atteints sur ${total}</p>
+      <p class="aide">Moyenne par jour, sur ${n} jour${n > 1 ? "s" : ""}.</p>
+      ${liste("À remonter", "a-remonter", r.remonter)}${liste("À baisser", "a-baisser", r.baisser)}${liste("Données incomplètes", "a-completer", r.incomplets)}
+      <p class="aide">${esc("Un repère se tient en moyenne, pas chaque jour. L'appli juge ton assiette, pas ta santé : seuls une prise de sang et un médecin confirment un manque.")}</p></section>`,
+    `<h2 class="moyennes">Moyenne par jour</h2>${LEGENDE}${cartesNutriments(t, contexteRef, true)}`,
+  ];
+}
+
 function rendreSemaine() {
   const b = bilanCourant();
+  const [resume, detail] = reperesSemaine(b);
   const t = b.totaux;
   const kcal = (v) => C.formater(v, "kcal");
   const signe = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + kcal(Math.abs(v));
@@ -600,9 +655,11 @@ function rendreSemaine() {
       ${b.totauxAvecAujourdhui ? `<p class="verdict-avec" data-solde="${b.totauxAvecAujourdhui.solde}" data-jours="${b.totauxAvecAujourdhui.jours}">${esc(C.verdictAvecAujourdhui(b))}</p>` : ""}
       <p class="evolution-poids">${esc(poids)}</p>
     </section>
+    ${resume}
     <ul class="semaine">${lignes}</ul>
     <p class="aide">La dépense est une estimation (masse grasse : réglage actuel). Le verdict porte sur les jours terminés ; la journée en cours est ajoutée à part. Les jours non remplis, à venir ou sans pesée ne comptent pas.</p>
-    <button class="btn btn-large btn-principal" data-act="exporter">Exporter la semaine (Excel)</button>`;
+    <button class="btn btn-large btn-principal" data-act="exporter">Exporter la semaine (Excel)</button>
+    ${detail}`;
 }
 
 // Export CSV : menu de partage de l'iPhone si possible (Fichiers, Excel, Numbers), sinon téléchargement.
@@ -633,40 +690,35 @@ async function exporterSemaine() {
   setTimeout(() => URL.revokeObjectURL(lien.href), 10000);
 }
 
-function rendreBilanJour({ t, dep, poids }) {
-  const contexteRef = { poids, depense: dep ? dep.total : null, energie: t.energie.total };
-  const groupes = GROUPES_BILAN.map(({ groupe, titre }) => {
-    const lignes = foods.nutriments.filter((n) => n.groupe === groupe).map((n) => ligneBilan(n, t[n.cle], C.referenceConcrete(refs.nutriments[n.cle], contexteRef)));
-    if (groupe === "omega") {
-      const ri = refs.rapport_omega6_omega3;
-      lignes.push(ligneRapport("rapport_la_ala", "Rapport acide linoléique / ALA", C.rapportLinoleiqueAla(t), C.referenceConcrete(ri, contexteRef), ri.note));
-      lignes.push(ligneRapport("omega", "Rapport oméga 6 / oméga 3 total", C.rapportOmega(t), null, ""));
-    }
+const LEGENDE = '<p class="legende"><span class="l-min">À atteindre</span> <span class="l-max">À ne pas dépasser</span> <span class="l-four">Fourchette</span></p>';
+
+// Une carte par groupe de nutriments, pour un jour ou pour la moyenne de la semaine.
+function cartesNutriments(t, contexteRef, semaine) {
+  return GROUPES_BILAN.map(({ groupe, titre }) => {
+    const lignes = foods.nutriments.filter((n) => n.groupe === groupe && (semaine || !n.semaine)).map((n) => ligneBilan(n, t[n.cle], C.referenceConcrete(refs.nutriments[n.cle], contexteRef)));
     return `<section class="carte"><h2>${titre}</h2>${lignes.join("")}</section>`;
   }).join("");
-  const sources = Object.values(refs.sources)
+}
+
+function rendreBilanJour({ t, dep, poids }) {
+  const tables = [foods.table_ciqual, foods.table_bls].map((x) => ({ titre: x.nom, url: `https://doi.org/${x.doi}` }));
+  const sources = [...Object.values(refs.sources), ...tables]
     .map((s) => `<li>${esc(s.titre)}${s.url ? ` <span class="url">${esc(s.url)}</span>` : ""}${s.consulte ? ` (consulté le ${esc(s.consulte)})` : ""}</li>`)
     .join("");
   $("#vue-bilan").innerHTML = `
     <h2 class="titre">Bilan <span class="titre-date">du ${dateLongue(etat.jour)}</span></h2>
     ${blocEnergie(t, dep, poids)}
-    <p class="legende"><span class="l-min">À atteindre</span> <span class="l-max">À ne pas dépasser</span> <span class="l-four">Fourchette</span></p>
-    ${groupes}
+    <p class="aide">${esc("Un seul jour dit peu de choses : pour juger, regarde la moyenne dans « Semaine ».")}</p>
+    ${LEGENDE}
+    ${cartesNutriments(t, { poids, depense: dep ? dep.total : null, energie: t.energie.total })}
     <section class="carte sources"><h2>Références</h2>
       <details data-garde="references"><summary>D'où viennent les repères</summary>
-      <p class="aide">${esc(refs.profil)} Références du ${esc(refs.date)}.</p>
+      <p class="aide">${esc(refs.profil)} Références du ${esc(enClair(refs.date))}.</p>
       <p class="aide">${esc(refs.explication)}</p>
-      <ul class="citation">${sources}</ul></details></section>`;
+      <ul class="citation">${enClair(sources)}</ul></details></section>`;
 }
 
 function ligneBilan(n, tot, r) {
-  if (tot.absent) {
-    // Absent de la table (biotine) : ni total ni barre, la référence reste affichée pour mémoire.
-    const ref = r && !r.inconnue ? ` · ${LIBELLE_TYPE[r.type]} : ${C.formaterNutriment(r.bas, n)} (pour mémoire)` : "";
-    return `<div class="ligne-nut t-aucun absent" data-cle="${n.cle}" data-total="" data-incomplet="0" data-absent="1">
-      ${zoneExplication(n.cle, n.nom, `<div class="nut-tete"><span class="nut-nom">${esc(n.nom)}</span><span class="nut-val">—</span></div>
-      <div class="nut-ref">Absente de la table Ciqual 2025${ref}</div>`)}</div>`;
-  }
   const et = C.etatReference(tot.total, r);
   let refTexte = "";
   let barre = "";
@@ -682,7 +734,7 @@ function ligneBilan(n, tot, r) {
   } else if (r?.inconnue) refTexte = `${LIBELLE_TYPE[r.type]} : — <small>(${pourquoi(r)})</small>`;
   else if (r) {
     const borne = r.type === "fourchette" ? `${C.formaterNutriment(r.bas, n).replace(/ \S+$/, "")} à ${C.formaterNutriment(r.haut, n)}` : C.formaterNutriment(r.bas, n);
-    refTexte = `${LIBELLE_TYPE[r.type]} : ${borne} · <b>${Math.round(et.pct)} %</b>${r.type === "fourchette" ? " du minimum" : ""}`;
+    refTexte = `${LIBELLE_TYPE[r.type]} : ${borne} · <b>${Math.round(et.pct)}\u00a0%</b>${r.type === "fourchette" ? " du minimum" : ""}`;
     // Fourchette : la barre va de 0 à la borne haute ; le repère marque la borne basse (100 % du minimum),
     // le bout de la barre la borne haute.
     const largeur = r.type === "fourchette" ? (r.haut > 0 ? (tot.total / r.haut) * 100 : 0) : et.pct;
@@ -706,8 +758,6 @@ function zoneExplication(cle, nom, html) {
   return `<div class="nut-zone" role="button" tabindex="0" data-act="explication" data-cle="${cle}" aria-label="Explication : ${esc(nom)}">${html}</div>`;
 }
 
-// Clés des rapports du Bilan → clés de donnees/explications.json.
-const EXPLICATION_RAPPORT = { rapport_la_ala: "rapport_linoleique_ala", omega: "rapport_omega_total" };
 const SECTIONS_EXPLICATION = [
   ["role", "À quoi ça sert"],
   ["sante", "Est-ce bon d'en manger ?"],
@@ -716,9 +766,9 @@ const SECTIONS_EXPLICATION = [
   ["trop", "Si tu en manges trop"],
 ];
 
-// Feuille d'explication : la ligne du jour (copie exacte de celle du Bilan), les 5 sections, les sources.
+// Feuille d'explication : la ligne du Bilan affiché (copie exacte), les 5 sections, les sources.
 function ouvrirExplication(cle) {
-  const ex = EXPLICATION_RAPPORT[cle] ? explications.rapports[EXPLICATION_RAPPORT[cle]] : explications.nutriments[cle];
+  const ex = explications.nutriments[cle];
   const ligne = $(`#vue-bilan .ligne-nut[data-cle="${cle}"]`);
   if (!ex || !ligne) return;
   const copie = ligne.cloneNode(true);
@@ -732,36 +782,21 @@ function ouvrirExplication(cle) {
     .join("");
   ouvrirFeuille(`
     <div class="feuille-tete"><h2>${esc(nom)}</h2></div>
-    <div class="explication-jour"><h3>Aujourd'hui</h3>${copie.outerHTML}</div>
+    <div class="explication-jour"><h3>${ui.bilanVue === "semaine" ? "Moyenne par jour cette semaine" : "Aujourd'hui"}</h3>${copie.outerHTML}</div>
     ${SECTIONS_EXPLICATION.map(([k, titre]) => `<section class="explication" data-section="${k}"><h3>${titre}</h3><p>${esc(ex[k])}</p></section>`).join("")}
     <h3>Sources</h3><ul class="citation explication-sources">${sources}</ul>
     <p class="avertissement">${esc(explications.avertissement)}</p>`);
 }
 
-// Ligne d'un rapport (sans unité) : valeur, référence éventuelle avec barre, note, marqueur « incomplet ».
-function ligneRapport(cle, nom, r, ref, note) {
-  const ouvert = ui.manquantsOuverts.has(cle);
-  const val = r.valeur === null ? "—" : new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 }).format(r.valeur);
-  const et = r.valeur === null ? null : C.etatReference(r.valeur, ref);
-  const nombre = (x) => new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(x);
-  const refTexte = ref ? `${LIBELLE_TYPE[ref.type]} : ${nombre(ref.bas)}${et ? ` · <b>${Math.round(et.pct)} %</b>` : ""}` : "";
-  const barre = et ? `<div class="barre t-${ref.type} e-${et.etat}" role="img" aria-label="${Math.round(et.pct)} %"><span style="width:${Math.min(100, et.pct)}%"></span></div>` : "";
-  return `<div class="ligne-nut t-${ref?.type || "aucun"}" data-cle="${cle}" data-total="${r.valeur ?? ""}" data-incomplet="${r.incomplet ? 1 : 0}" data-etat="${et?.etat ?? ""}">
-    ${zoneExplication(cle, nom, `<div class="nut-tete"><span class="nut-nom">${nom}</span><span class="nut-val">${val}</span></div>
-    ${barre}
-    ${refTexte ? `<div class="nut-ref">${refTexte}</div>` : ""}
-    ${note ? `<div class="nut-ref">${esc(note)}</div>` : ""}`)}
-    ${r.incomplet ? `<button class="marque-incomplet" data-act="manquants" data-cle="${cle}" aria-expanded="${ouvert}">incomplet</button>
-      <p class="manquants" ${ouvert ? "" : "hidden"}>Pas de donnée pour : ${r.manquants.map(esc).join(", ")}</p>` : ""}
-  </div>`;
-}
+// Nom de la ligne « activité » de la dépense ; une journée notée en km, avant le champ Santé, garde « Marche ».
+const nomActive = (a) => (!a.sante && a.km ? `Marche (${C.formater(a.km, "g")} km)` : "App Santé");
 
 function blocEnergie(t, dep, poids) {
   const s = activite.sources;
   const detail = dep
     ? `<dl class="detail-dep">
         <dt>Journée sédentaire</dt><dd>${C.formater(dep.sedentaire, "kcal")} kcal</dd>
-        <dt>Marche (${C.formater(etat.activite.km, "g")} km)</dt><dd>${C.formater(dep.marche, "kcal")} kcal</dd>
+        <dt>${nomActive(etat.activite)}</dt><dd>${C.formater(dep.active, "kcal")} kcal</dd>
         <dt>Salle${dep.minutesSalle ? ` (${C.formater(dep.minutesSalle, "kcal")} min)` : ""}</dt><dd>${C.formater(dep.salle, "kcal")} kcal</dd>
         <dt>Dépense estimée</dt><dd><b>${C.formater(dep.total, "kcal")} kcal</b></dd></dl>`
     : `<p class="alerte">Dépense inconnue : <button class="lien" data-act="onglet" data-onglet="poids">saisis ton poids</button> pour l'estimer.</p>`;
@@ -771,7 +806,7 @@ function blocEnergie(t, dep, poids) {
     ${detail}
     <details data-garde="sources-dep"><summary>Comment c'est calculé</summary>
     <p class="aide">Poids utilisé : ${poids ? `${C.formater(poids, "g")} kg` : "—"}, masse grasse ${C.formater(etat.reglages.masseGrasse, "g")} %. ${esc(activite.explication)}</p>
-    <p class="aide">Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")}) ; Compendium 2024 (marche ${C.formaterNombre(activite.marche.met)} MET, salle ${C.formaterNombre(activite.salle.met)} MET).</p>
+    <p class="aide">${esc(`Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")}) ; app Santé (énergie active) ; Compendium 2024 (salle ${C.formaterNombre(activite.salle.met)} MET).`)}</p>
     <ul class="citation">${Object.values(s).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="aide">${esc(activite.salle.note)}</p></details>
   </section>`;
@@ -781,6 +816,8 @@ function blocEnergie(t, dep, poids) {
 
 function rendreActivite({ dep, poids }) {
   const a = etat.activite;
+  const veille = hier();
+  const creatine = C.joursCreatine(etat, historique);
   // Salle : tous les exercices, groupés par muscle ; chaque bouton se coche et se décoche.
   const coches = new Set(a.exercices || []);
   const groupes = activite.groupes_exercices
@@ -806,33 +843,27 @@ function rendreActivite({ dep, poids }) {
   }</p>`;
   $("#vue-activite").innerHTML = `
     <h2 class="titre">Activité</h2>
-    <section class="carte"><h2>Pas et distance</h2>
-      <button class="btn btn-large btn-principal" data-act="importer">Importer depuis le Raccourci</button>
-      ${ui.presse ? `<p class="message" role="status">${esc(ui.presse)}</p>` : ""}
+    <section class="carte"><h2>Calories actives</h2>
       <div class="champs2">
-        ${champ("a-pas", "pas", "Pas", a.pas, "numeric", "pas")}
-        ${champ("a-km", "km", "Distance", a.km, "decimal", "km")}
+        ${champ("a-sante", "sante", "Aujourd'hui", a.sante, "decimal", "kcal")}
+        ${veille ? champ("a-hier", "hier", "Hier", veille.activite.sante ?? 0, "decimal", "kcal") : ""}
       </div>
-      <p class="aide">Seule la distance entre dans la dépense ; les pas sont affichés pour mémoire.</p>
-      <details class="aide-raccourci" data-garde="raccourci"><summary>Créer le Raccourci iPhone</summary>
-        <p>Une appli web ne peut pas lire l'app Santé. Un Raccourci copie tes pas et ta distance du jour, puis le bouton ci-dessus les lit dans le presse-papiers.</p>
-        <ol>
-          <li>Ouvre l'app Raccourcis, touche « + » pour un nouveau raccourci, nomme-le « Pas du jour ».</li>
-          <li>Ajoute l'action « Rechercher des échantillons de santé » : type « Nombre de pas », date « Aujourd'hui », regrouper par « Jour », valeur « Somme ».</li>
-          <li>Ajoute une 2ᵉ action « Rechercher des échantillons de santé » : type « Distance à pied et en course », date « Aujourd'hui », regrouper par « Jour », valeur « Somme », unité « km ».</li>
-          <li>Ajoute l'action « Texte » et écris : [résultat des pas] pas [résultat de la distance] km (insère chaque résultat avec la barre au-dessus du clavier).</li>
-          <li>Ajoute l'action « Copier dans le presse-papiers ».</li>
-          <li>Le soir : lance le Raccourci (ou ajoute-le à l'écran d'accueil), ouvre cette appli, touche « Importer depuis le Raccourci ».</li>
-        </ol></details>
+      <p class="message" id="avis-sante" role="status"${santeElevee(dep) ? "" : " hidden"}>${esc("Chiffre élevé : vérifie que c'est bien « Énergie active », sans l'énergie au repos, que l'appli compte déjà.")}</p>
+      <p class="aide">${esc("Recopie « Énergie active » de l'app Santé (l'anneau Bouger de l'app Forme). Les pas, la distance et les étages montés sont déjà dedans. La salle se coche plus bas.")}</p>
+      <p class="aide">${esc("Le chiffre est complet le soir. Tu peux le corriger le lendemain, dans « Hier ».")}</p>
     </section>
     <section class="carte"><h2>Salle</h2>
       ${totalSalle}
       ${nbEx ? '<button class="lien tout-decocher" data-act="tout-decocher">Tout décocher</button>' : ""}
       ${groupes}
-      <details data-garde="calcul-salle"><summary>Comment c'est calculé</summary><p class="aide">Séries menées à l'échec : ${C.formaterNombre(activite.salle.minutes_effort_par_serie)} min d'effort par série, comptées à ${C.formaterNombre(activite.salle.met)} MET (Compendium 2024, code ${activite.salle.code}) ; les ${C.formaterNombre(activite.salle.minutes_repos_par_serie)} min de repos ne dépensent rien de plus qu'assis. Durée affichée = séries × ${C.formaterNombre(activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie)} min. Ces durées sont des hypothèses.</p></details>
+      <details data-garde="calcul-salle"><summary>Comment c'est calculé</summary><p class="aide">${esc(`Séries menées à l'échec : ${C.formaterNombre(activite.salle.minutes_effort_par_serie)} min d'effort par série, comptées à ${C.formaterNombre(activite.salle.met)} MET (Compendium 2024, code ${activite.salle.code}) ; les ${C.formaterNombre(activite.salle.minutes_repos_par_serie)} min de repos ne dépensent rien de plus qu'assis. Durée affichée = séries × ${C.formaterNombre(activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie)} min. Ces durées sont des hypothèses.`)}</p></details>
     </section>
     <section class="carte carte-case">
       <button class="case${a.creatine ? " cochee" : ""}" data-act="creatine" aria-pressed="${a.creatine}">Créatine prise<span class="bascule" aria-hidden="true"><i></i></span></button>
+      <p class="aide" id="creatine-jours" data-jours="${creatine}">Notée ${creatine} jour${creatine > 1 ? "s" : ""} sur les 28 derniers.</p>
+      <details data-garde="creatine"><summary>Ce que ça change</summary>
+        ${activite.creatine.explication.map((p) => `<p class="aide">${esc(p)}</p>`).join("")}
+        <ul class="citation">${activite.creatine.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>
     </section>
     <section class="carte" id="a-depense-carte">${htmlDepense(dep)}</section>`;
 }
@@ -841,31 +872,11 @@ function rendreActivite({ dep, poids }) {
 function htmlDepense(dep) {
   return `<h2>Dépense du jour</h2>
       ${dep ? `<dl class="detail-dep" id="a-depense" data-total="${dep.total}">
-        <dt>Repos (Cunningham)</dt><dd>${C.formater(dep.repos, "kcal")} kcal</dd>
-        <dt>Journée sédentaire (× ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")})</dt><dd>${C.formater(dep.sedentaire, "kcal")} kcal</dd>
-        <dt>Marche</dt><dd>${C.formater(dep.marche, "kcal")} kcal</dd>
+        <dt>Journée sédentaire (repos ${C.formater(dep.repos, "kcal")} × ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")})</dt><dd>${C.formater(dep.sedentaire, "kcal")} kcal</dd>
+        <dt>${nomActive(etat.activite)}</dt><dd>${C.formater(dep.active, "kcal")} kcal</dd>
         <dt>Salle</dt><dd>${C.formater(dep.salle, "kcal")} kcal</dd>
         <dt>Total</dt><dd><b>${C.formater(dep.total, "kcal")} kcal</b></dd></dl>`
         : `<p class="alerte" id="a-depense" data-total="">Dépense inconnue : <button class="lien" data-act="onglet" data-onglet="poids">saisis ton poids</button>.</p>`}`;
-}
-
-async function importer() {
-  let texte;
-  try {
-    texte = await navigator.clipboard.readText();
-  } catch {
-    ui.presse = "Lecture du presse-papiers refusée : règle la distance et les pas avec les boutons.";
-    return rafraichir();
-  }
-  const r = C.analyserPressePapiers(texte);
-  if (!r) ui.presse = "Texte non reconnu dans le presse-papiers (attendu : « 8 432 pas 6,21 km »). Rien n'a changé.";
-  else {
-    if (r.pas !== undefined) etat.activite.pas = r.pas;
-    if (r.km !== undefined) etat.activite.km = r.km;
-    ui.presse = `Importé : ${r.pas !== undefined ? `${new Intl.NumberFormat("fr-FR").format(r.pas)} pas` : ""}${r.pas !== undefined && r.km !== undefined ? ", " : ""}${r.km !== undefined ? `${C.formater(r.km, "g")} km` : ""}.`;
-    sauver();
-  }
-  rafraichir();
 }
 
 // ---------- Poids ----------
@@ -948,6 +959,7 @@ function fermerFeuille(depuis = 0) {
 // ---------- Gestes au doigt : tirer la feuille, tenir pour effacer, lire la courbe ----------
 
 function brancherGestes() {
+  document.addEventListener("gesturestart", (e) => e.preventDefault()); // pas de zoom à deux doigts (Safari)
   $("#cherche").addEventListener("input", (e) => filtrer(e.target.value));
   $("#cherche").addEventListener("keydown", (e) => {
     if (e.key === "Enter") e.target.blur(); // range le clavier, garde les résultats
@@ -1129,7 +1141,6 @@ const ACTIONS = {
     b.setAttribute("aria-expanded", String(ui.manquantsOuverts.has(c)));
     b.nextElementSibling.hidden = !ui.manquantsOuverts.has(c);
   },
-  importer: () => importer(),
   exercice: (b) => {
     const ex = new Set(etat.activite.exercices || []);
     ex.has(b.dataset.id) ? ex.delete(b.dataset.id) : ex.add(b.dataset.id);

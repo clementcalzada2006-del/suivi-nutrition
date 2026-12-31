@@ -1,17 +1,27 @@
-"""Outil Ciqual 2025 : remplit et vérifie les valeurs nutritionnelles de donnees/foods.json.
+"""Outil des valeurs nutritionnelles : remplit et vérifie donnees/foods.json depuis les tables officielles.
 
-Toutes les valeurs viennent des fichiers XML officiels (sources/ciqual-2025/), jamais d'une saisie.
+Toutes les valeurs viennent des fichiers officiels (sources/ciqual-2025/ et sources/bls/), jamais d'une saisie.
 Bibliothèque standard seulement. Lancer avec : python3 -I outils/ciqual.py <commande>
 
-Aliments à plusieurs entrées : « ciqual_melange »: [{code, nom, part}] (parts dont la somme vaut 1) remplace
-« ciqual ». Chaque teneur vaut Σ part × teneur ; « traces » et « < x » comptent 0 ; une composante absente (« - »)
-donne null.
+D'où vient la teneur d'un nutriment, dans l'ordre :
+  1. étiquette ou analyse (source « etiquette » ou « analyse ») : écrite à la main dans foods.json, jamais écrasée ;
+  2. « voisins »: {nutriment: [{code, nom, part}]} : autre entrée Ciqual, choisie pour ce seul nutriment (la raison est
+     dans « notes ») ;
+  3. « graisses »: [{code, nom, part}] : huiles, graines et farines de la recette, pour les acides gras d'un pain
+     ou d'un plat (les parts n'ont pas à faire 1) ;
+  4. « ciqual »: {code, nom}, ou « ciqual_melange »: [{code, nom, part}] ;
+  5. « bls »: [{code, nom, part}] : table allemande BLS 4.0, seulement si Ciqual n'a pas de chiffre : « - », nutriment
+     absent de la table, ou « < x » quand le BLS donne moins que x. « bls_pour »: [nutriments] la prend aussi quand elle
+     dépasse le « < x » de Ciqual (la raison est dans « notes »).
+Chaque teneur vaut Σ part × teneur ; « traces » et « < x » comptent 0 ; une composante absente (« - ») donne null.
+Les acides gras du BLS ou d'un voisin sont ramenés aux lipides de l'entrée Ciqual.
 Produits étiquetés : si les lipides viennent de l'étiquette et que l'entrée Ciqual a des lipides > 0, l'aliment
 reçoit « lipides_ciqual » et « facteur_acides_gras » = lipides de l'étiquette / lipides Ciqual (l'appli multiplie
-les acides gras suivis par ce facteur).
+les acides gras par ce facteur).
+Familles d'aliments (groupe « aliments ») : « famille »: {cle: part de l'aliment qui compte}.
 
 Commandes :
-  remplir          lit les teneurs dans compo_*.xml et remplit aliments[].valeurs
+  remplir          lit les teneurs dans les tables et remplit aliments[].valeurs
   verifier [FICHIER] contrôle exhaustif (code de sortie 1 au moindre écart) + rapport
   manquants        nutriments sans valeur (null) ou en traces, par aliment
   chercher MOTIF   recherche dans les noms Ciqual (sans accents ni casse)
@@ -36,12 +46,10 @@ FOODS = RACINE / "donnees" / "foods.json"
 REFERENCES = RACINE / "donnees" / "references.json"
 RAPPORT = RACINE / "outils" / "rapport-verification.txt"
 DATE_TABLE = "2025-11-03"
+FICHIER_BLS = RACINE / "sources" / "bls" / "bls-4.0-extraits.json"
+DATE_BLS = "2025-12-17"
 
-# Teneur notée pour un nutriment suivi absent des 74 constituants de la table (« ciqual »: [], ex. biotine) :
-# { "v": null, "brut": ABSENT_TABLE, "const": null, ... } ; ni total ni marqueur « incomplet » dans l'appli.
-ABSENT_TABLE = "absent de la table"
-
-# Valeurs qui ne viennent pas de la table : jamais écrasées par « remplir », jamais comparées au XML.
+# Valeurs qui ne viennent pas des tables : jamais écrasées par « remplir », jamais comparées.
 HORS_TABLE = ("etiquette", "analyse")
 
 # Constituants lus directement dans le XML pour les contrôles de cohérence (certains ne sont plus suivis par l'appli).
@@ -53,6 +61,21 @@ CONST_COHERENCE = {
 
 # Unité de l'appli -> suffixe attendu dans const_nom_fr.
 SUFFIXES = {"g": "(g/100 g)", "mg": "(mg/100 g)", "µg": "(µg/100 g)", "kcal": "(kcal/100 g)"}
+GRAMMES = {"g": 1, "mg": 1e-3, "µg": 1e-6}
+
+# Nutriment de l'appli -> nom dans la table allemande (qui n'a pas le sélénium). Vitamine A en équivalents rétinol,
+# comme le constituant 51104 de Ciqual.
+BLS = {
+    "sucres": "Zucker (Mono- und Disaccharide), gesamt", "fibres": "Ballaststoffe, gesamt", "ags": "Fettsäuren, gesättigt, gesamt", "eau": "Wasser",
+    "oleique": "Fettsäure C18:1 n-9 cis (Ölsäure)", "linoleique": "Fettsäure C18:2 n-6 cis, cis (Linolsäure)",
+    "arachidonique": "Fettsäure C20:4 n-6 all-cis (Arachidonsäure)", "ala": "Fettsäure C18:3 n-3 all-cis (Alpha-Linolensäure)",
+    "epa": "Fettsäure C20:5 n-3 all-cis (Eicosapentaensäure)", "dha": "Fettsäure C22:6 n-3 all-cis (Docosahexaensäure)",
+    "vitA": "Vitamin A, Retinol-Äquivalent (RE)", "vitB1": "Vitamin B1 (Thiamin)", "vitB2": "Vitamin B2 (Riboflavin)", "vitB3": "Niacin",
+    "vitB5": "Pantothensäure", "vitB6": "Vitamin B6", "vitB8": "Biotin", "vitB9": "Folat-Äquivalent", "vitB12": "Vitamin B12 (Cobalamine)",
+    "vitC": "Vitamin C", "vitD": "Vitamin D", "vitE": "Vitamin E (Alpha-Tocopherol)", "vitK1": "Vitamin K1 (Phyllochinon)", "vitK2": "Vitamin K2 (Menachinone)",
+    "fer": "Eisen", "calcium": "Calcium", "magnesium": "Magnesium", "potassium": "Kalium", "sodium": "Natrium", "zinc": "Zink",
+    "phosphore": "Phosphor", "manganese": "Mangan", "cuivre": "Kupfer", "iode": "Iodid",
+}
 
 
 # ---------- Lecture des XML ----------
@@ -113,25 +136,46 @@ def constituant_utilise(nutriment, code_alim, compo):
     return nutriment["ciqual"][-1]
 
 
-# ---------- Entrées simples et mélanges ----------
+# ---------- Teneur d'un aliment ----------
 
 ACIDES_GRAS = ("oleique", "linoleique", "arachidonique", "ala", "epa", "dha")
 
 
-def codes_aliment(al):
-    """Codes Ciqual utilisés par un aliment (une entrée ou un mélange)."""
-    return [c["code"] for c in al["ciqual_melange"]] if "ciqual_melange" in al else [al["ciqual"]["code"]]
+def entrees(al, cle):
+    """Entrées Ciqual à combiner pour ce nutriment."""
+    if cle in al.get("voisins", {}):
+        return al["voisins"][cle]
+    if cle in ACIDES_GRAS and "graisses" in al:
+        return al["graisses"]
+    return al.get("ciqual_melange") or [{**al["ciqual"], "part": 1}]
+
+
+def toutes_entrees(al):
+    """Toutes les entrées Ciqual citées par un aliment."""
+    return ([al["ciqual"]] if "ciqual" in al else al["ciqual_melange"]) + al.get("graisses", []) + [c for v in al.get("voisins", {}).values() for c in v]
 
 
 def texte_part(part):
-    f = Fraction(part).limit_denominator(100)
+    """1/3, 7/10, 1 ; sinon en pourcentage : 3,6 %."""
+    f = Fraction(part).limit_denominator(10)
+    if abs(float(f) - part) > 1e-9:
+        return f"{part * 100:.4g} %".replace(".", ",")
     return f"{f.numerator}/{f.denominator}" if f.denominator > 1 else str(f.numerator)
 
 
-def valeur_melange(al, nut, compo):
-    """Teneur d'un mélange : Σ part × teneur des composantes (traces = 0 ; une composante absente → null)."""
-    v, traces, consts, morceaux, nul = 0.0, False, [], [], False
-    for c in al["ciqual_melange"]:
+def aux_lipides(al, cle, v, brut, lip_source, compo):
+    """(teneur, texte) d'un acide gras lu dans une autre entrée, ramené aux lipides de l'entrée Ciqual de l'aliment."""
+    lip = lipides_table(al, compo)[0]
+    if not v or cle not in (*ACIDES_GRAS, "ags") or not lip or not lip_source:
+        return v, brut
+    return v * lip / lip_source, brut + f"{' ;' if ':' in brut else ''} × {lip:.4g} / {lip_source:.4g} (lipides)".replace(".", ",")
+
+
+def valeur_ciqual(al, nut, compo):
+    """(teneur Ciqual complète, plus grande valeur compatible avec elle : « < x » compte alors x)."""
+    parts = entrees(al, nut["cle"])
+    v, plafond, trace, nul, consts, morceaux = 0.0, 0.0, False, False, [], []
+    for c in parts:
         const = constituant_utilise(nut, c["code"], compo)
         brut = compo.get((c["code"], const))
         vc, tr = interpreter(brut)
@@ -139,25 +183,65 @@ def valeur_melange(al, nut, compo):
         morceaux.append(f"{texte_part(c['part'])} × {brut if brut is not None else 'absent'} ({c['code']})")
         if vc is None:
             nul = True
-        else:
-            v += c["part"] * vc
-            traces = traces or tr
-    return {
-        "v": None if nul else v,
-        "brut": "moyenne : " + " + ".join(morceaux),
-        "codes": [c["code"] for c in al["ciqual_melange"]],
-        "consts": consts,
-        "trace": traces and not nul,
-    }
+            continue
+        v += c["part"] * vc
+        plafond += c["part"] * (float(brut[1:].replace(",", ".")) if brut.startswith("<") else vc)
+        trace = trace or tr
+    voisin = nut["cle"] in al.get("voisins", {})
+    lip_voisin = sum(c["part"] * (interpreter(compo.get((c["code"], 40000)))[0] or 0) for c in parts) if voisin else 0
+    commun = {"unite": nut["unite"], "source": "estime" if voisin else al["source_valeurs"]}
+    if len(parts) == 1:
+        vc, brut = aux_lipides(al, nut["cle"], vc, brut if brut is not None else "absent", lip_voisin, compo)
+        return {"v": vc, "brut": brut, **commun, "code": parts[0]["code"], "const": const, "date": DATE_TABLE, "trace": tr}, plafond
+    prefixe = "recette : " if parts is al.get("graisses") else "moyenne : "
+    v, brut = aux_lipides(al, nut["cle"], v, prefixe + " + ".join(morceaux), lip_voisin, compo)
+    return {"v": None if nul else v, "brut": brut, **commun, "codes": [c["code"] for c in parts], "consts": consts,
+            "date": DATE_TABLE, "trace": trace and not nul}, plafond
+
+
+def valeur_bls(al, nut, compo, bls):
+    """Teneur complète dans la table allemande, ou None si elle n'en donne pas."""
+    parts, nom = al.get("bls", []), BLS.get(nut["cle"])
+    if not parts or not nom:
+        return None
+
+    def lire(code, nom, unite):
+        brut, u = bls[code]["valeurs"][nom][:2]
+        if brut in ("-", ""):
+            return None, "-"
+        if brut == "TR" or brut.startswith("<"):
+            return 0, "traces"
+        return round(float(brut) * GRAMMES[u] / GRAMMES[unite], 9), brut.replace(".", ",") + ("" if u == unite else f" {u}")
+
+    lus = [lire(c["code"], nom, nut["unite"]) for c in parts]
+    if any(v is None for v, _ in lus):
+        return None
+    v = sum(c["part"] * x for c, (x, _) in zip(parts, lus))
+    brut = lus[0][1] if len(parts) == 1 else "moyenne : " + " + ".join(f"{texte_part(c['part'])} × {b} ({c['code']})" for c, (_, b) in zip(parts, lus))
+    v, brut = aux_lipides(al, nut["cle"], v, brut, sum(c["part"] * (lire(c["code"], "Fett", "g")[0] or 0) for c in parts), compo)
+    return {"v": v, "brut": brut, "unite": nut["unite"], "source": "bls", "codes": [c["code"] for c in parts], "date": DATE_BLS, "trace": any(b == "traces" for _, b in lus)}
+
+
+def mesure(al, nut, compo, bls):
+    """Teneur complète à écrire dans foods.json (hors étiquettes et analyses) : règles en tête de ce fichier."""
+    cle = nut["cle"]
+    if nut["groupe"] == "aliments":
+        v = round(100 * al.get("famille", {}).get(cle, 0), 9)
+        return {"v": v, "brut": str(v).replace(".", ","), "unite": nut["unite"], "source": "famille", "trace": False}
+    c, plafond = valeur_ciqual(al, nut, compo)
+    b = valeur_bls(al, nut, compo, bls)
+    if b and (c["v"] is None or cle in al.get("bls_pour", []) or (c["trace"] and c["v"] == 0 < b["v"] <= plafond)):
+        return b
+    return c
 
 
 def lipides_table(al, compo):
-    """(lipides g/100 g, trace) de l'entrée Ciqual ou du mélange ; trace = une valeur « traces » ou « < x » entre en jeu."""
-    nut = {"cle": "lipides", "ciqual": [40000]}
-    if "ciqual_melange" in al:
-        m = valeur_melange(al, nut, compo)
-        return m["v"], m["trace"]
-    return interpreter(compo.get((al["ciqual"]["code"], 40000)))
+    """(lipides g/100 g, trace) de l'entrée Ciqual, du mélange ou des graisses ; trace = une valeur « traces » ou « < x » entre en jeu."""
+    parts = al.get("graisses") or al.get("ciqual_melange") or [{**al["ciqual"], "part": 1}]
+    lus = [interpreter(compo.get((c["code"], 40000))) for c in parts]
+    if any(v is None for v, _ in lus):
+        return None, False
+    return sum(c["part"] * v for c, (v, _) in zip(parts, lus)), any(tr for _, tr in lus)
 
 
 def facteur_attendu(al, compo):
@@ -178,6 +262,11 @@ def charger(chemin):
     return json.loads(chemin.read_text(encoding="utf-8"))
 
 
+def tables(foods):
+    """(teneurs Ciqual des entrées citées, table allemande)."""
+    return lire_compo({c["code"] for a in foods["aliments"] for c in toutes_entrees(a)}), charger(FICHIER_BLS)
+
+
 def ecrire_foods(donnees):
     FOODS.write_text(json.dumps(donnees, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
@@ -190,47 +279,18 @@ def sans_accents(s):
 
 def remplir():
     foods = charger(FOODS)
-    codes = {c for a in foods["aliments"] for c in codes_aliment(a)}
-    compo = lire_compo(codes)
-    n = 0
+    compo, bls = tables(foods)
     for al in foods["aliments"]:
-        code = al["ciqual"]["code"] if "ciqual" in al else None
-        cles = {n["cle"] for n in foods["nutriments"]}
-        # Les nutriments qui ne sont plus suivis disparaissent de valeurs.
-        valeurs = al["valeurs"] = {k: x for k, x in al.get("valeurs", {}).items() if k in cles}
-        for nut in foods["nutriments"]:
-            cle = nut["cle"]
-            if valeurs.get(cle, {}).get("source") in HORS_TABLE:
-                continue  # saisie depuis une étiquette : jamais écrasée
-            if "ciqual_melange" in al and nut["ciqual"]:
-                m = valeur_melange(al, nut, compo)
-                valeurs[cle] = {"v": m["v"], "brut": m["brut"], "unite": nut["unite"], "source": al["source_valeurs"],
-                                "codes": m["codes"], "consts": m["consts"], "date": DATE_TABLE, "trace": m["trace"]}
-                n += 1
-                continue
-            const = constituant_utilise(nut, code, compo)
-            brut = compo.get((code, const)) if const is not None else None
-            v, trace = interpreter(brut)
-            valeurs[cle] = {
-                "v": v,
-                "brut": ABSENT_TABLE if const is None else brut if brut is not None else "absent",
-                "unite": nut["unite"],
-                "source": al["source_valeurs"],
-                "code": code,
-                "const": const,
-                "date": DATE_TABLE,
-                "trace": trace,
-            }
-            n += 1
+        saisies = {k: x for k, x in al.get("valeurs", {}).items() if x.get("source") in HORS_TABLE}
+        al["valeurs"] = {nut["cle"]: saisies.get(nut["cle"]) or mesure(al, nut, compo, bls) for nut in foods["nutriments"]}
         # Acides gras d'un produit étiqueté : facteur lipides de l'étiquette / lipides Ciqual.
+        al.pop("lipides_ciqual", None)
+        al.pop("facteur_acides_gras", None)
         f = facteur_attendu(al, compo)
         if f:
             al["lipides_ciqual"], al["facteur_acides_gras"] = f
-        else:
-            al.pop("lipides_ciqual", None)
-            al.pop("facteur_acides_gras", None)
     ecrire_foods(foods)
-    print(f"{n} valeurs écrites pour {len(foods['aliments'])} aliments.")
+    print(f"{len(foods['nutriments'])} nutriments écrits pour {len(foods['aliments'])} aliments.")
 
 
 def controles_coherence(valeurs):
@@ -267,8 +327,7 @@ def verifier(chemin=None):
     refs = charger(REFERENCES)
     alims = lire_aliments()
     consts = lire_constituants()
-    codes = {c for a in foods["aliments"] for c in codes_aliment(a)}
-    compo = lire_compo(codes)
+    compo, bls = tables(foods)
     ecarts, avert, lignes = [], [], []
     n_verif = 0
     nuts = {n["cle"]: n for n in foods["nutriments"]}
@@ -295,71 +354,53 @@ def verifier(chemin=None):
             ecarts.append(f"{al['id']} : lipides_ciqual / facteur_acides_gras présents sans lipides d'étiquette ni lipides Ciqual > 0")
         elif f is not None and (al.get("lipides_ciqual") != f[0] or al.get("facteur_acides_gras") != f[1]):
             ecarts.append(f"{al['id']} : facteur des acides gras {al.get('facteur_acides_gras')!r} (lipides Ciqual {al.get('lipides_ciqual')!r}) au lieu de {f[1]!r} ({f[0]!r})")
-        if "ciqual_melange" in al:
-            n_verif += verifier_melange(al, nuts, alims, consts, compo, ecarts)
-            # Cohérence du mélange calculé (mêmes règles, teneurs moyennes).
-            xml = {k: {"v": valeur_melange(al, {"cle": k, "ciqual": [c]}, compo)["v"]} for k, c in CONST_COHERENCE.items()}
-            for nom_c, ok, detail in controles_coherence(xml):
-                if ok is None:
-                    avert.append(f"{al['id']} : contrôle {nom_c} {detail}")
-                elif not ok:
-                    avert.append(f"{al['id']} : contrôle {nom_c} en écart : {detail}")
-            continue
-        code = al["ciqual"]["code"]
-        nom = f"{al['id']} ({code})"
-        if code not in alims:
-            ecarts.append(f"{nom} : code Ciqual introuvable")
-            continue
-        if al["ciqual"]["nom"] != alims[code]:
-            ecarts.append(f"{nom} : nom « {al['ciqual']['nom']} » ≠ nom officiel « {alims[code]} »")
+        # Codes, noms officiels et parts.
+        for c in toutes_entrees(al):
+            if c["code"] not in alims:
+                ecarts.append(f"{al['id']} : code Ciqual {c['code']} introuvable")
+            elif c["nom"] != alims[c["code"]]:
+                ecarts.append(f"{al['id']} : nom « {c['nom']} » ≠ nom officiel « {alims[c['code']]} »")
+        for c in al.get("bls", []):
+            if c["code"] not in bls or c["nom"] != bls[c["code"]]["nom"]:
+                ecarts.append(f"{al['id']} : code ou nom absent de la table allemande : {c['code']} « {c['nom']} »")
+        for parts in filter(None, (al.get("ciqual_melange"), al.get("bls"), *al.get("voisins", {}).values())):
+            if abs(sum(c["part"] for c in parts) - 1) > 1e-9:
+                ecarts.append(f"{al['id']} : somme des parts = {sum(c['part'] for c in parts)!r} au lieu de 1")
+        # Chaque valeur est recalculée depuis les tables.
         for cle in sorted(set(al.get("valeurs", {})) - set(nuts)):
-            ecarts.append(f"{nom} : valeurs contient {cle}, qui n'est pas un nutriment suivi")
+            ecarts.append(f"{al['id']} : valeurs contient {cle}, qui n'est pas un nutriment suivi")
         for cle, nut in nuts.items():
             val = al.get("valeurs", {}).get(cle)
             if val is None:
-                ecarts.append(f"{nom} : nutriment {cle} absent de valeurs")
+                ecarts.append(f"{al['id']} : nutriment {cle} absent de valeurs")
                 continue
             if val.get("unite") != nut["unite"]:
-                ecarts.append(f"{nom} {cle} : unité {val.get('unite')} ≠ {nut['unite']}")
+                ecarts.append(f"{al['id']} {cle} : unité {val.get('unite')} ≠ {nut['unite']}")
             if val.get("source") in HORS_TABLE:
                 continue  # contrôlé par la relecture des étiquettes, pas par la table
-            if val.get("source") not in ("ciqual", "estime"):
-                ecarts.append(f"{nom} {cle} : source inconnue {val.get('source')!r}")
-                continue
             n_verif += 1
-            if not nut["ciqual"]:  # absent de la table : seule la forme attendue est acceptée
-                if val.get("v") is not None or val.get("const") is not None or val.get("brut") != ABSENT_TABLE or val.get("trace"):
-                    ecarts.append(f"{nom} {cle} : nutriment absent de la table, attendu v = null, const = null, brut « {ABSENT_TABLE} »")
-                continue
-            attendu_const = constituant_utilise(nut, code, compo)
-            if val.get("const") != attendu_const or val["const"] not in nut["ciqual"]:
-                ecarts.append(f"{nom} {cle} : constituant {val.get('const')} au lieu de {attendu_const}")
-                continue
-            if val.get("code") != code:
-                ecarts.append(f"{nom} {cle} : code aliment {val.get('code')} au lieu de {code}")
-            if not consts[val["const"]].endswith(SUFFIXES[val["unite"]]):
-                ecarts.append(f"{nom} {cle} : unité {val['unite']} ≠ « {consts[val['const']]} »")
-            brut = compo.get((code, val["const"]))
-            v, trace = interpreter(brut)
-            if val.get("v") != v or type(val.get("v")) is bool:
-                ecarts.append(f"{nom} {cle} : v = {val.get('v')!r}, XML = {brut!r}")
-            if v is None and val.get("v") == 0:
-                ecarts.append(f"{nom} {cle} : 0 là où le XML dit « - » ou rien")
-            if val.get("trace") != trace:
-                ecarts.append(f"{nom} {cle} : trace = {val.get('trace')!r}, XML = {brut!r}")
-            if val.get("brut") != (brut if brut is not None else "absent"):
-                ecarts.append(f"{nom} {cle} : brut {val.get('brut')!r} ≠ XML {brut!r}")
-        # Cohérence de l'entrée Ciqual elle-même, lue dans le XML (fibres et acides gras ne sont plus suivis).
-        xml = {k: {"v": interpreter(compo.get((code, c)))[0]} for k, c in CONST_COHERENCE.items()}
+            attendu = mesure(al, nut, compo, bls)
+            for k in sorted(set(val) | set(attendu)):
+                if val.get(k, "rien") != attendu.get(k, "rien"):
+                    ecarts.append(f"{al['id']} {cle} : {k} = {val.get(k)!r}, table : {attendu.get(k)!r}")
+        # Cohérence de l'entrée Ciqual elle-même.
+        entree = {k: al[k] for k in ("ciqual", "ciqual_melange") if k in al} | {"source_valeurs": "ciqual"}
+        xml = {k: valeur_ciqual(entree, {"cle": k, "unite": "", "ciqual": [c]}, compo)[0] for k, c in CONST_COHERENCE.items()}
         for nom_c, ok, detail in controles_coherence(xml):
             if ok is None:
                 avert.append(f"{al['id']} : contrôle {nom_c} {detail}")
             elif not ok:
                 avert.append(f"{al['id']} : contrôle {nom_c} en écart : {detail}")
+        # Valeurs retenues : des acides gras loin de leur total trahissent un autre échantillon, plus gras ou plus maigre.
+        if "graisses" not in al:
+            for nom_c, cles, total in (("oméga 9", ["oleique"], "agmi"), ("oméga 3 et 6", ["linoleique", "arachidonique", "ala", "epa", "dha"], "agpi")):
+                s, t = sum(al["valeurs"].get(k, {}).get("v") or 0 for k in cles), xml[total]["v"]
+                if t and t >= 0.1 and s < t / 2:
+                    avert.append(f"{al['id']} : {nom_c} = {s:.3g} g sur {t:.3g} g dans la table (autre échantillon ?)")
 
-    lignes.append(f"Vérification Ciqual 2025 ({DATE_TABLE}) de donnees/foods.json")
+    lignes.append(f"Vérification de donnees/foods.json : Ciqual 2025 ({DATE_TABLE}) et BLS 4.0 ({DATE_BLS})")
     lignes.append(f"Aliments : {len(foods['aliments'])} ; nutriments suivis : {len(nuts)}")
-    lignes.append(f"Valeurs vérifiées contre le XML : {n_verif}")
+    lignes.append(f"Valeurs recalculées depuis les tables : {n_verif}")
     lignes.append(f"Écarts : {len(ecarts)}")
     lignes += ["  " + e for e in ecarts]
     lignes.append(f"Avertissements de cohérence : {len(avert)}")
@@ -372,54 +413,12 @@ def verifier(chemin=None):
     sys.exit(1 if ecarts else 0)
 
 
-def verifier_melange(al, nuts, alims, consts, compo, ecarts):
-    """Contrôle d'un aliment en mélange : noms, somme des parts, chaque teneur recalculée depuis le XML."""
-    nom = f"{al['id']} (mélange)"
-    parts = al["ciqual_melange"]
-    if abs(sum(c["part"] for c in parts) - 1) > 1e-9:
-        ecarts.append(f"{nom} : somme des parts = {sum(c['part'] for c in parts)!r} au lieu de 1")
-    for c in parts:
-        if c["code"] not in alims:
-            ecarts.append(f"{nom} : code Ciqual {c['code']} introuvable")
-        elif c["nom"] != alims[c["code"]]:
-            ecarts.append(f"{nom} : nom « {c['nom']} » ≠ nom officiel « {alims[c['code']]} »")
-    n = 0
-    for cle in sorted(set(al.get("valeurs", {})) - set(nuts)):
-        ecarts.append(f"{nom} : valeurs contient {cle}, qui n'est pas un nutriment suivi")
-    for cle, nut in nuts.items():
-        val = al.get("valeurs", {}).get(cle)
-        if val is None:
-            ecarts.append(f"{nom} : nutriment {cle} absent de valeurs")
-            continue
-        if val.get("unite") != nut["unite"]:
-            ecarts.append(f"{nom} {cle} : unité {val.get('unite')} ≠ {nut['unite']}")
-        if val.get("source") in HORS_TABLE:
-            continue
-        n += 1
-        if not nut["ciqual"]:
-            if val.get("v") is not None or val.get("brut") != ABSENT_TABLE:
-                ecarts.append(f"{nom} {cle} : nutriment absent de la table, attendu v = null")
-            continue
-        m = valeur_melange(al, nut, compo)
-        for k in ("v", "brut", "codes", "consts", "trace"):
-            if val.get(k) != m[k] or type(val.get(k)) is bool and k == "v":
-                ecarts.append(f"{nom} {cle} : {k} = {val.get(k)!r}, recalculé {m[k]!r}")
-        if m["v"] is None and val.get("v") == 0:
-            ecarts.append(f"{nom} {cle} : 0 là où une composante dit « - »")
-        for c in m["consts"]:
-            if c not in nut["ciqual"] or not consts[c].endswith(SUFFIXES[nut["unite"]]):
-                ecarts.append(f"{nom} {cle} : constituant {c} ou unité incorrects")
-    return n
-
-
 def manquants():
     foods = charger(FOODS)
-    absents = [n["cle"] for n in foods["nutriments"] if not n["ciqual"]]
-    print(f"Absents de la table pour tous les aliments : {', '.join(absents) or 'aucun'}")
     for al in foods["aliments"]:
-        nuls = [n["cle"] for n in foods["nutriments"] if n["ciqual"] and al["valeurs"].get(n["cle"], {}).get("v") is None]
+        nuls = [n["cle"] for n in foods["nutriments"] if al["valeurs"].get(n["cle"], {}).get("v") is None]
         traces = [n["cle"] for n in foods["nutriments"] if al["valeurs"].get(n["cle"], {}).get("trace")]
-        print(f"{al['nom']} (Ciqual {'+'.join(map(str, codes_aliment(al)))})")
+        print(al["nom"])
         print(f"  sans valeur ({len(nuls)}) : {', '.join(nuls) or 'aucun'}")
         print(f"  traces ({len(traces)}) : {', '.join(traces) or 'aucun'}")
 

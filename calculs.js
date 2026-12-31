@@ -1,4 +1,4 @@
-// Tous les calculs de l'appli, sans DOM : apports, totaux, références, dépense, dates, presse-papiers, pesées.
+// Tous les calculs de l'appli, sans DOM : apports, totaux, références, dépense, dates, pesées.
 // Testé en Node par outils/test-calculs.mjs.
 
 // ---------- Apports ----------
@@ -15,18 +15,18 @@ export function grammesManges(aliment, quantite, unite = aliment.unite, taille) 
   return pese * aliment.part_comestible;
 }
 
-const ACIDES_GRAS = ["oleique", "linoleique", "arachidonique", "ala", "epa", "dha"];
+const ACIDES_GRAS = ["ags", "oleique", "linoleique", "arachidonique", "ala", "epa", "dha"];
 
 // Teneur pour 100 g utilisée dans les calculs : celle de foods.json, corrigée pour
 // - la cuisson (champ « cuisson ») : lipides et acides gras × rétention ; énergie − 9 × lipides × (1 − rétention),
 //   9 kcal/g étant le coefficient des lipides (documentation Ciqual 2025, § 3.3.6) ;
-// - un produit étiqueté (champ « facteur_acides_gras » = lipides de l'étiquette / lipides Ciqual) : acides gras × facteur.
-//   Estimation : on suppose que ses graisses ont le profil de l'entrée Ciqual.
+// - un produit étiqueté (champ « facteur_acides_gras » = lipides de l'étiquette / lipides de la table) : acides gras de
+//   la table × facteur. Estimation : on suppose que ses graisses ont le profil de l'entrée ou de la recette.
 export function teneur(aliment, cle) {
   const v = aliment.valeurs[cle]?.v;
   if (v === null || v === undefined) return null;
   const ret = aliment.cuisson?.retention_lipides ?? 1;
-  if (ACIDES_GRAS.includes(cle)) return v * (aliment.facteur_acides_gras ?? 1) * ret;
+  if (ACIDES_GRAS.includes(cle)) return v * (aliment.valeurs[cle].source === "etiquette" ? 1 : (aliment.facteur_acides_gras ?? 1)) * ret;
   if (cle === "lipides") return v * ret;
   if (cle === "energie" && ret !== 1) {
     const l = aliment.valeurs.lipides?.v;
@@ -51,35 +51,21 @@ export const quantitesG = (aliment) => aliment.quantites_g ?? QUANTITES_G_DEFAUT
 export const SAISIE_GRAMMES = { min: 1, max: 5000 };
 export const SAISIE_LITRES = { min: 0.05, max: 10 };
 
-// Nutriment absent des 74 constituants de la table (ex. biotine, « ciqual »: []) : aucun total possible.
-export const absentDeLaTable = (n) => Array.isArray(n.ciqual) && n.ciqual.length === 0;
-
-// Totaux du jour : { cle: { total, incomplet, manquants: [noms d'aliments sans donnée] } }.
-// Valeurs complètes, jamais arrondies ici. Un nutriment absent de la table a total null et n'est jamais « incomplet ».
+// Totaux d'un journal : { cle: { total, incomplet, manquants: [noms d'aliments sans donnée] } }.
+// Valeurs complètes, jamais arrondies ici. Un aliment retiré de foods.json rend tous les totaux incomplets.
 export function totaux(journal, foods) {
   const parId = indexAliments(foods);
-  const res = {};
-  for (const n of foods.nutriments) res[n.cle] = { total: absentDeLaTable(n) ? null : 0, incomplet: false, manquants: [], absent: absentDeLaTable(n) };
+  const res = Object.fromEntries(foods.nutriments.map((n) => [n.cle, { total: 0, incomplet: false, manquants: [] }]));
   for (const e of journal) {
     const al = parId[e.alimentId];
-    if (!al) {
-      // Aliment retiré de foods.json : on ne sait plus rien de cette entrée, tous les totaux sont incomplets.
-      const nom = `aliment supprimé (${e.alimentId})`;
-      for (const n of foods.nutriments) {
-        if (absentDeLaTable(n)) continue;
-        res[n.cle].incomplet = true;
-        if (!res[n.cle].manquants.includes(nom)) res[n.cle].manquants.push(nom);
-      }
-      continue;
-    }
-    for (const n of foods.nutriments) {
-      if (absentDeLaTable(n)) continue;
-      const a = apport(al, e.quantite, n.cle, e.unite, e.taille);
-      const t = res[n.cle];
-      if (a === null) {
+    const nom = al ? al.nom : `aliment supprimé (${e.alimentId})`;
+    for (const [cle, t] of Object.entries(res)) {
+      const a = al ? apport(al, e.quantite, cle, e.unite, e.taille) : null;
+      if (a !== null) t.total += a;
+      else {
         t.incomplet = true;
-        if (!t.manquants.includes(al.nom)) t.manquants.push(al.nom);
-      } else t.total += a;
+        if (!t.manquants.includes(nom)) t.manquants.push(nom);
+      }
     }
   }
   return res;
@@ -89,36 +75,20 @@ export function indexAliments(foods) {
   return Object.fromEntries(foods.aliments.map((a) => [a.id, a]));
 }
 
-// Rapport de deux sommes de totaux : { valeur (null si le dénominateur est nul), incomplet, manquants }.
-function rapport(t, num, den) {
-  const somme = (cles) => cles.reduce((s, c) => s + t[c].total, 0);
-  const d = somme(den);
-  return {
-    valeur: d > 0 ? somme(num) / d : null,
-    incomplet: [...num, ...den].some((c) => t[c].incomplet),
-    manquants: [...new Set([...num, ...den].flatMap((c) => t[c].manquants))],
-  };
-}
-
-// Rapport acide linoléique / ALA (référence ANSES : à ne pas dépasser, references.json).
-export const rapportLinoleiqueAla = (t) => rapport(t, ["linoleique"], ["ala"]);
-
-// Rapport oméga 6 / oméga 3 total = (linoléique + arachidonique) / (ALA + EPA + DHA), sans référence.
-export const rapportOmega = (t) => rapport(t, ["linoleique", "arachidonique"], ["ala", "epa", "dha"]);
-
 // ---------- Dépense ----------
 
 // Dépense du jour (kcal) ou null sans poids. activite = donnees/activite.json.
-// jour = { km, exercices: [ids], seance (ancien format, id de module ou absent) } ; poids en kg ; mg = masse grasse en %.
+// jour = { sante, exercices: [ids], km et seance (anciens formats) } ; poids en kg ; mg = masse grasse en %.
+// sante : énergie active de l'app Santé (kcal, sans le repos). Une journée notée en km avant ce champ garde sa marche calculée.
 export function depense(activite, poids, mg, jour) {
   if (!(poids > 0)) return null;
   const assis = activite.met_assis.valeur;
   const repos = activite.repos.a + activite.repos.b * poids * (1 - mg / 100);
   const sedentaire = repos * activite.facteur_journee_sedentaire.valeur;
-  const marche = ((jour.km || 0) * (activite.marche.met - assis) * poids) / activite.marche.vitesse_kmh;
+  const active = jour.sante > 0 ? jour.sante : ((jour.km || 0) * (activite.marche.met - assis) * poids) / activite.marche.vitesse_kmh;
   const s = salleDuJour(activite, jour);
   const salle = kcalSalle(activite, s.series, poids);
-  return { total: sedentaire + marche + salle, repos, sedentaire, marche, salle, minutesSalle: s.minutes };
+  return { total: sedentaire + active + salle, repos, sedentaire, active, salle, minutesSalle: s.minutes };
 }
 
 // Durée affichée d'une séance : séries × (minutes d'effort + minutes de repos).
@@ -193,6 +163,24 @@ export function etatReference(total, r) {
   return { pct, etat };
 }
 
+// Tri des repères d'un total ou d'une moyenne : { bons, remonter, baisser, incomplets }, listes de { cle, nom, pct }.
+// L'énergie n'y est pas (voir le solde). S'il manque une donnée, le vrai total est plus haut : un minimum atteint et un
+// dépassement restent sûrs, le reste va dans « incomplets ».
+export function resumeReperes(t, refs, foods, contexte) {
+  const res = { bons: [], remonter: [], baisser: [], incomplets: [] };
+  for (const { cle, nom } of foods.nutriments) {
+    const r = referenceConcrete(refs.nutriments[cle], contexte);
+    const et = etatReference(t[cle].total, r);
+    if (!et || cle === "energie") continue;
+    const sur = !t[cle].incomplet || et.etat === "depasse" || (et.etat === "ok" && r.type === "min");
+    const liste = !sur ? "incomplets" : { ok: "bons", sous: "remonter", depasse: "baisser" }[et.etat];
+    res[liste].push({ cle, nom, pct: et.etat === "depasse" ? (t[cle].total / r.haut) * 100 : et.pct });
+  }
+  res.remonter.sort((a, b) => a.pct - b.pct);
+  res.baisser.sort((a, b) => b.pct - a.pct);
+  return res;
+}
+
 // ---------- Affichage des nombres ----------
 
 const fmt = (opts) => new Intl.NumberFormat("fr-FR", opts);
@@ -208,20 +196,21 @@ export function formater(v, unite) {
   return F3S.format(v);
 }
 
-// Valeur d'un nutriment avec son unité d'affichage. Un nutriment marqué « affichage: "mg" » est stocké en g
-// mais affiché en mg (EPA, DHA, arachidonique) : seule la présentation change, jamais le calcul.
+// Valeur d'un nutriment avec son unité d'affichage. Un nutriment stocké en g peut s'afficher en mg (EPA, DHA,
+// arachidonique) ou en litres (eau) : seule la présentation change, jamais le calcul.
 export function formaterNutriment(v, n) {
+  if (n.affichage === "L") return `${v === null || v === undefined ? "—" : fmt({ maximumFractionDigits: 2 }).format(v / 1000)} L`;
   if (n.affichage === "mg" && n.unite === "g") return `${formater(v === null || v === undefined ? v : v * 1000, "mg")} mg`;
   return `${formater(v, n.unite)} ${n.unite}`;
 }
 
 // Teneur pour 100 g telle que la table l'écrit (« 0,06 g », « < 0,35 g (compté 0) », « traces (compté 0) »).
 export function teneurTable(val, n) {
-  if (val?.brut === "absent de la table") return "absente de Ciqual";
   if (!val || val.v === null || val.v === undefined) return "non disponible";
   if (val.brut === undefined || val.brut === "absent") return formaterNutriment(val.v, n);
-  if (/^traces$/i.test(val.brut)) return "traces (compté 0)";
-  // Texte qui n'est pas un simple nombre (étiquette pour 100 ml, moyenne de plusieurs entrées) : valeur calculée
+  // « traces », ou recette et moyenne dont chaque terme est sous le seuil.
+  if (/^traces$/i.test(val.brut) || (val.trace && val.v === 0 && /^(recette|moyenne) :/.test(val.brut))) return "traces (compté 0)";
+  // Texte qui n'est pas un simple nombre (étiquette pour 100 ml, moyenne, recette, autre unité) : valeur calculée
   // pour 100 g, puis le texte d'origine entre parenthèses.
   if (!/^(<\s*)?\d+(,\d+)?$/.test(val.brut)) return `${formaterNutriment(val.v, n)} (${val.source === "etiquette" ? "étiquette : " : ""}${val.brut})`;
   const texte = `${val.brut} ${n.unite}`;
@@ -251,7 +240,7 @@ export function jourLocal(d = new Date()) {
 }
 
 export function activiteVide() {
-  return { pas: 0, km: 0, exercices: [], creatine: false };
+  return { sante: 0, exercices: [], creatine: false };
 }
 
 // Archive la journée en cours puis la vide. Renvoie { etat, historique } nouveaux (sans modifier les anciens).
@@ -270,27 +259,12 @@ export function changementDeJour(etat, historique, maintenant) {
   return remiseAZero(etat, historique, "minuit", maintenant, aujourdhui);
 }
 
-// ---------- Presse-papiers (Raccourci iPhone) ----------
-
-// Extrait { pas, km } d'un texte comme « 8 432 pas 6,21 km » ou « Pas : 8432 ; Distance : 6.2 km ».
-// Tolère espaces fines ou insécables, virgule ou point, ordre quelconque. null si rien d'exploitable.
-export function analyserPressePapiers(texte) {
-  if (typeof texte !== "string") return null;
-  const t = texte.replace(/[    ]/g, " ").slice(0, 500);
-  const NB = String.raw`(\d{1,3}(?: \d{3})+(?:[.,]\d+)?|\d+(?:[.,]\d+)?)`;
-  const nombre = (s) => Number(s.replace(/ /g, "").replace(",", "."));
-  const res = {};
-  const km = t.match(new RegExp(NB + String.raw`\s*km\b`, "i"));
-  if (km) res.km = nombre(km[1]);
-  const pas = t.match(new RegExp(NB + String.raw`\s*pas\b`, "i")) || t.match(new RegExp(String.raw`\bpas\b\s*[:=]?\s*` + NB, "i"));
-  if (pas) {
-    // Un nombre de pas est entier : « 8,432 » ou « 8.432 » est un séparateur de milliers.
-    const s = pas[1].replace(/ /g, "");
-    res.pas = /^\d{1,3}[.,]\d{3}$/.test(s) ? Number(s.replace(/[.,]/, "")) : Math.round(nombre(s));
-  }
-  if (res.km !== undefined && !(res.km >= 0 && res.km <= 300)) delete res.km;
-  if (res.pas !== undefined && !(res.pas >= 0 && res.pas <= 200000)) delete res.pas;
-  return res.km === undefined && res.pas === undefined ? null : res;
+// Jours notés « créatine prise » sur les 28 derniers, aujourd'hui compris.
+export function joursCreatine(etat, historique) {
+  const debut = decalerJour(etat.jour, -27);
+  const jours = new Set(historique.filter((h) => h.motif === "minuit" && h.jour >= debut && h.activite?.creatine).map((h) => h.jour));
+  if (etat.activite.creatine) jours.add(etat.jour);
+  return jours.size;
 }
 
 // ---------- Saisie au clavier ----------
@@ -387,6 +361,7 @@ export function bilanSemaine({ lundi, aujourdhui, etat, historique, foods, activ
       salle: libelleSalle(activite, act),
       poids: pesee ? pesee.kg : null,
       depense: dep ? dep.total : null,
+      active: dep ? dep.active : null,
       solde: etatJour === "rempli" || etatJour === "en cours" ? tot.energie - dep.total : null,
       etat: etatJour,
     });
@@ -419,6 +394,15 @@ export function bilanSemaine({ lundi, aujourdhui, etat, historique, foods, activ
     totauxAvecAujourdhui: enCours ? totauxDe(jours.filter((j) => j.etat === "rempli" || j.etat === "en cours")) : null,
     poids: { debut, fin, lundiSuivant, difference: debut && fin ? fin.kg - debut.kg : null },
   };
+}
+
+// Moyenne par jour de chaque nutriment sur les jours terminés et remplis, au format de totaux() ; null sans aucun jour.
+export function moyennesSemaine(b, foods) {
+  const jours = b.jours.filter((j) => j.etat === "rempli");
+  if (!jours.length) return null;
+  const t = totaux(jours.flatMap((j) => j.journal), foods);
+  for (const x of Object.values(t)) x.total /= jours.length;
+  return t;
 }
 
 // Pesée lisible : « 80,0 kg (lun. 02/11) ».
@@ -474,9 +458,9 @@ export function csvSemaine(b, { genereLe, profil, masseGrasse }) {
     ligne("Période", `du ${longue(b.lundi)} au ${longue(b.dimanche)}`),
     ligne("Généré le", genereLe),
     ligne("Profil", `${profil} Masse grasse (réglage actuel) : ${nb(masseGrasse, 1)} %.`),
-    ligne("Note", "Dépense estimée : Cunningham × facteur sédentaire FAO + marche + salle. Seuls les jours terminés et remplis, avec une dépense connue, sont comptés ; la journée en cours est ajoutée à part."),
+    ligne("Note", "Dépense estimée : Cunningham × facteur sédentaire FAO + calories actives de l'app Santé (marche calculée sur les km avant le 31/12/2026) + salle. Seuls les jours terminés et remplis, avec une dépense connue, sont comptés ; la journée en cours est ajoutée à part."),
     "",
-    ligne("Date", "Jour", "État", "kcal mangées", "Dépense (kcal)", "Solde (kcal)", "Protéines (g)", "Glucides (g)", "Lipides (g)", "Pas", "km", "Séance", "Créatine", "Poids (kg)"),
+    ligne("Date", "Jour", "État", "kcal mangées", "Dépense (kcal)", "Solde (kcal)", "Protéines (g)", "Glucides (g)", "Lipides (g)", "Calories actives (kcal)", "Séance", "Créatine", "Poids (kg)"),
     ...b.jours.map((j) => {
       const venir = j.etat === "à venir";
       const vide = venir || j.etat === "non rempli";
@@ -484,7 +468,7 @@ export function csvSemaine(b, { genereLe, profil, masseGrasse }) {
         j.date, j.nomJour, j.etat,
         vide ? "" : nb(j.totaux.energie, 0), nb(j.depense, 0), nb(j.solde, 0),
         vide ? "" : nb(j.totaux.proteines, 1), vide ? "" : nb(j.totaux.glucides, 1), vide ? "" : nb(j.totaux.lipides, 1),
-        venir ? "" : j.activite.pas, venir ? "" : nb(j.activite.km, 2), j.salle, venir ? "" : j.activite.creatine ? "oui" : "non", nb(j.poids, 1),
+        nb(j.active, 0), j.salle, venir ? "" : j.activite.creatine ? "oui" : "non", nb(j.poids, 1),
       );
     }),
     "",

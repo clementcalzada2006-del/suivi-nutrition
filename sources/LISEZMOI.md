@@ -72,3 +72,17 @@ MD5 calculés localement :
 | usda-fndds/fndds.zip | https://fdc.nal.usda.gov/fdc-datasets/FoodData_Central_survey_food_csv_2024-10-31.zip | c87a2a7e12b1300eeaf0b91b4dfc1b2c |
 | usda-cuisson/rendements.pdf | https://www.ars.usda.gov/ARSUserFiles/80400525/Data/retn/USDA_CookingYields_MeatPoultry.pdf | 4815a89eabd4f383ae1b35a27c64cb17 |
 | etiquettes/huile_olive-fiche-systeme-u-2026-11-16.txt | https://www.coursesu.com/p/huile-dolive-vierge-extra--bouteille-de-75cl/930350.html | 8f8eb88b85de8c1c166e9dea094e7088 |
+
+## Sources ajoutées le 31/12/2026 (eau du robinet, valeurs manquantes, repères santé)
+
+| Fichier | URL d'origine | MD5 |
+|---|---|---|
+| eau/hubeau-montpellier-2021-2026.json | https://hubeau.eaufrance.fr/api/v1/qualite_eau_potable/resultats_dis (contrôle sanitaire, commune 34172) | f952df1c00149594c48c7e91bcea0846 |
+| bls/bls-4.0-extraits.json | https://www.blsdb.de/ | d2b1711e1084be856c1c415af6882e67 |
+| efsa/EFSA_2017_DRV_synthese.pdf | https://www.efsa.europa.eu/sites/default/files/2017_09_DRVs_summary_report.pdf | 68e4dc7a7979d8c24aae136dd0a527ff |
+| oms/OMS_alimentation_saine.pdf | https://cdn.who.int/media/docs/default-source/healthy-diet/healthy-diet-fact-sheet-394.pdf | a1a62e12d6b69a346b660c41590f2699 |
+| oms/WCRF_viande.html | https://www.wcrf.org/research-policy/evidence-for-our-recommendations/limit-red-processed-meat/ | 0420ecb89c3661c1d1b20f3b88cf152e |
+
+- `bls/bls-4.0-extraits.json` : 57 fiches de la table allemande lues une par une sur blsdb.de le 31/12/2026 (recherche par nom, puis page de l'aliment), et non la table entière. Format : `{code: {id, nom, valeurs: {nom allemand du nutriment: [valeur, unité, type de source]}}}`, chiffres tels que la page les écrit. Table publiée par le Max Rubner-Institut, licence CC BY 4.0, DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0).
+- Table danoise (DTU Fødevareinstituttet), lue dans le navigateur, sans copie : vitamine B8 des huiles d'olive ([1467](https://fcdb.fooddata.dk/food/11/1467)) et de tournesol ([1382](https://fcdb.fooddata.dk/food/11/1382)) ; contrôle du sélénium de l'œuf cuit ([1666](https://fcdb.fooddata.dk/food/11/1666), 20,7 µg) et des lipides du lapin ([807](https://fcdb.fooddata.dk/food/11/807), 4 g).
+- `etiquettes/` : sucres, graisses saturées, fibres, sel et ingrédients relevés le 31/12/2026 sur les mêmes pages, ajoutés en fin de chaque copie texte ; nouvelle fiche des petits pois carottes.
