@@ -806,7 +806,7 @@ function blocEnergie(t, dep, poids) {
     ${detail}
     <details data-garde="sources-dep"><summary>Comment c'est calculé</summary>
     <p class="aide">Poids utilisé : ${poids ? `${C.formater(poids, "g")} kg` : "—"}, masse grasse ${C.formater(etat.reglages.masseGrasse, "g")} %. ${esc(activite.explication)}</p>
-    <p class="aide">${esc(`Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")}) ; app Santé (énergie active) ; Compendium 2024 (salle ${C.formaterNombre(activite.salle.met)} MET).`)}</p>
+    <p class="aide">${esc(`Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")}) ; app Santé (énergie active) ; études en laboratoire (salle, ${C.formaterNombre(activite.salle.kcal_par_kg_et_par_serie)} kcal par kg et par série).`)}</p>
     <ul class="citation">${Object.values(s).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="aide">${esc(activite.salle.note)}</p></details>
   </section>`;
@@ -856,7 +856,7 @@ function rendreActivite({ dep, poids }) {
       ${totalSalle}
       ${nbEx ? '<button class="lien tout-decocher" data-act="tout-decocher">Tout décocher</button>' : ""}
       ${groupes}
-      <details data-garde="calcul-salle"><summary>Comment c'est calculé</summary><p class="aide">${esc(`Séries menées à l'échec : ${C.formaterNombre(activite.salle.minutes_effort_par_serie)} min d'effort par série, comptées à ${C.formaterNombre(activite.salle.met)} MET (Compendium 2024, code ${activite.salle.code}) ; les ${C.formaterNombre(activite.salle.minutes_repos_par_serie)} min de repos ne dépensent rien de plus qu'assis. Durée affichée = séries × ${C.formaterNombre(activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie)} min. Ces durées sont des hypothèses.`)}</p></details>
+      <details data-garde="calcul-salle"><summary>Comment c'est calculé</summary><p class="aide">${esc(`${C.formaterNombre(activite.salle.kcal_par_kg_et_par_serie)} kcal par kg et par série menée à l'échec${poids ? `, soit environ ${C.formater(C.kcalSalle(activite, 1, poids), "kcal")} kcal par série à ${C.formater(poids, "g")} kg` : ""}. C'est le milieu des mesures faites en laboratoire. L'effort, la récupération entre les séries et la dépense qui continue après la séance sont dedans. Durée affichée = séries × ${C.formaterNombre(activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie)} min : c'est une hypothèse, sans effet sur les calories.`)}</p></details>
     </section>
     <section class="carte carte-case">
       <button class="case${a.creatine ? " cochee" : ""}" data-act="creatine" aria-pressed="${a.creatine}">Créatine prise<span class="bascule" aria-hidden="true"><i></i></span></button>

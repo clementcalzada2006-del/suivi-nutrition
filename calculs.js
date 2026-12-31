@@ -94,11 +94,11 @@ export function depense(activite, poids, mg, jour) {
 // Durée affichée d'une séance : séries × (minutes d'effort + minutes de repos).
 const minutesPourSeries = (activite, series) => series * (activite.salle.minutes_effort_par_serie + activite.salle.minutes_repos_par_serie);
 
-// Dépense ajoutée par la salle : séries menées à l'échec, MET 02050 sur le seul temps d'effort ;
-// le repos entre les séries ne dépense rien de plus que la position assise (déjà dans la journée sédentaire).
+// Dépense ajoutée par la salle, au-delà de la journée sédentaire : valeur mesurée en laboratoire par kg et par série
+// menée à l'échec, récupération comprise (sources dans donnees/activite.json).
 export function kcalSalle(activite, series, poids) {
   if (!(poids > 0)) return null;
-  return ((series * activite.salle.minutes_effort_par_serie) / 60) * (activite.salle.met - activite.met_assis.valeur) * poids;
+  return series * activite.salle.kcal_par_kg_et_par_serie * poids;
 }
 
 // Ancien module de séance (format d'avant les exercices : activite.seance), lu dans seances_anciennes.

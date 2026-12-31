@@ -1,10 +1,13 @@
 {
-  "explication": "Dépense du jour = dépense de repos × facteur d'une journée sédentaire + calories actives de l'app Santé + salle. Repos : formule de Cunningham, avec la masse maigre = poids × (1 − masse grasse). L'énergie active de l'app Santé ne contient pas l'énergie au repos : elle s'ajoute telle quelle. L'iPhone l'estime avec tes pas, ta distance et les étages montés ; il ne voit pas la salle. La salle remplace du temps passé assis : on ajoute (MET de l'effort − MET de la position assise) × poids × durée, 1 MET valant environ 1 kcal par kg et par heure (Compendium).",
+  "explication": "Dépense du jour = dépense de repos × facteur d'une journée sédentaire + calories actives de l'app Santé + salle. Repos : formule de Cunningham, avec la masse maigre = poids × (1 − masse grasse). L'énergie active de l'app Santé ne contient pas l'énergie au repos : elle s'ajoute telle quelle. L'iPhone l'estime avec tes pas, ta distance et les étages montés ; il ne voit pas la salle. La salle se compte à la série, selon ton poids (détail plus bas).",
   "sources": {
     "apple_sante": "Apple, guide de l'iPhone : les capteurs mesurent les pas, la distance et les étages montés pour estimer les calories brûlées (https://support.apple.com/fr-fr/guide/iphone/iph4c34a8a95/ios). HealthKit : l'énergie active ne comprend pas l'énergie au repos (https://developer.apple.com/documentation/healthkit/hkquantitytypeidentifier/activeenergyburned). Consulté le 31/12/2026.",
     "cunningham_1991": "Cunningham JJ. Body composition as a determinant of energy expenditure: a synthetic review and a proposed general prediction equation. Am J Clin Nutr 1991;54:963-969. Résumé : REE = 370 + 21,6 × FFM.",
     "fao_2004": "FAO/WHO/UNU. Human energy requirements, Report of a Joint FAO/WHO/UNU Expert Consultation, 2004, chapitre 5, tableau 5.1 (journée sédentaire : total 36,7 = PAL 1,53, dont 1 h de marche à 3,2 et la position assise à 1,5). https://www.fao.org/4/y5686e/y5686e07.htm",
-    "compendium_2024": "Herrmann SD et al. 2024 Adult Compendium of Physical Activities: a third update of the energy costs of human activities. J Sport Health Sci 2024;13(1):6-12. doi:10.1016/j.jshs.2023.10.010. Valeurs consultées sur https://pacompendium.com le 04/11/2026."
+    "compendium_2024": "Herrmann SD et al. 2024 Adult Compendium of Physical Activities: a third update of the energy costs of human activities. J Sport Health Sci 2024;13(1):6-12. doi:10.1016/j.jshs.2023.10.010. Valeurs consultées sur https://pacompendium.com le 04/11/2026. Sert seulement aux anciennes journées notées en kilomètres.",
+    "musculation_24h": "Salle, dépense mesurée pendant 24 h dans une chambre fermée, avec et sans séance (40 séries de 10, la dernière de chaque exercice à l'échec) : +470 kcal chez 10 hommes, +327 chez 7 femmes, dont un quart plus de 30 min après la séance. Melanson EL et al. Med Sci Sports Exerc 2002;34(11):1793-1800 (https://pubmed.ncbi.nlm.nih.gov/12439085/) et J Strength Cond Res 2005;19(1):61-66 (https://pubmed.ncbi.nlm.nih.gov/15705046/).",
+    "musculation_seances": "Salle, dépense mesurée pendant et après la séance : Brentano MA et al. J Exerc Sci Fit 2016;14(2):41-46 (https://pmc.ncbi.nlm.nih.gov/articles/PMC5801711/) ; João GA et al. Front Sports Act Living 2021;3:797604 (https://pmc.ncbi.nlm.nih.gov/articles/PMC8714826/) ; An N et al. Eur J Appl Physiol 2026;126(9):4891-4901 (https://pmc.ncbi.nlm.nih.gov/articles/PMC13541996/). Selon le gabarit : Lytle JR et al. Med Sci Sports Exerc 2019;51(7):1532-1537 (https://pubmed.ncbi.nlm.nih.gov/30768553/). Repos de 1 ou 3 min : Farinatti PT et al. J Strength Cond Res 2011;25(11):3181-3190 (https://pubmed.ncbi.nlm.nih.gov/21993043/).",
+    "musculation_echec": "Séries menées à l'échec : Scott CB et al. J Strength Cond Res 2011;25(4):903-908 (https://pubmed.ncbi.nlm.nih.gov/20703175/) ; Mukaimoto T, Semba S. J Phys Fitness Sports Med 2026 (https://doi.org/10.7600/jpfsm.2026.025). Consulté le 31/12/2026."
   },
   "repos": { "a": 370, "b": 21.6, "source": "cunningham_1991" },
   "masse_grasse_pct_defaut": 15,
@@ -13,7 +16,7 @@
     "calcul": "(36,7 − 3,2 + 1,5) / 24 : l'heure de marche du tableau 5.1 est remplacée par une heure assise, car la marche est comptée à part (énergie active de l'app Santé)",
     "source": "fao_2004"
   },
-  "met_assis": { "valeur": 1.5, "source": "fao_2004", "note": "Coefficient de la position assise du tableau FAO (PAR 1,5, multiple du métabolisme de base) que remplacent la marche et la salle ; il est utilisé ici comme un MET, ce qui fait un écart de quelques kcal par heure d'activité (environ 5 %)." },
+  "met_assis": { "valeur": 1.5, "source": "fao_2004", "note": "Coefficient de la position assise du tableau FAO (PAR 1,5, multiple du métabolisme de base) que remplace la marche (anciennes journées en kilomètres) ; il est utilisé ici comme un MET, ce qui fait un écart de quelques kcal par heure d'activité (environ 5 %)." },
   "marche": {
     "met": 3.8,
     "code": "17190",
@@ -23,13 +26,11 @@
     "source": "compendium_2024"
   },
   "salle": {
-    "met": 6.0,
-    "code": "02050",
-    "description": "Resistance (weight lifting – free weight, nautilus or universal-type), power lifting or body building, vigorous effort",
+    "kcal_par_kg_et_par_serie": 0.12,
     "minutes_effort_par_serie": 1,
     "minutes_repos_par_serie": 4,
-    "note": "Toutes les séries sont menées jusqu'à l'échec, d'où le code 02050 (effort vigoureux, 6,0 MET), appliqué au seul temps d'effort : dépense ajoutée = séries × minutes d'effort / 60 × (6,0 − 1,5) × poids. Le repos de 4 min entre les séries ne dépense rien de plus que la position assise, déjà comptée dans la journée sédentaire. Durée affichée = séries × (1 min d'effort + 4 min de repos). La durée de l'effort et du repos par série sont des hypothèses, pas des valeurs publiées. Échauffement non compté.",
-    "source": "compendium_2024"
+    "note": "Salle : 0,12 kcal par kg de poids et par série menée à l'échec, en plus de la journée sédentaire. Cette valeur comprend l'effort, la récupération entre les séries et la dépense qui continue après la séance. C'est le milieu des mesures faites en laboratoire (de 0,10 à 0,15 environ), où beaucoup de séries allaient à l'échec ou presque. C'est une moyenne : plus les muscles qui travaillent sont gros, plus la série coûte. Pas comptés : l'échauffement, et une hausse possible les jours suivants, que certaines études trouvent et d'autres non. Durée affichée = séries × (1 min d'effort + 4 min de repos) : c'est une hypothèse, sans effet sur les calories.",
+    "source": "musculation_24h, musculation_seances, musculation_echec"
   },
   "creatine": {
     "explication": [

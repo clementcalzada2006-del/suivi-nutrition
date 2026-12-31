@@ -421,17 +421,18 @@ console.log("\n7a. Calcul de la dépense");
   // Les lignes de la carte s'additionnent : 2 682 + 512 + 0 = 3 194.
   verif((await page.locator("#a-depense dd").allTextContents()).map(net).join("|") === "2 682 kcal|512 kcal|0 kcal|3 194 kcal", "carte de la dépense : journée sédentaire + app Santé + salle = total", (await page.locator("#a-depense dd").allTextContents()).join("|"));
   verif(proche(Number(await page.locator('#vue-bilan .ligne-nut[data-cle="energie"] .solde').getAttribute("data-solde")), -(2681.5833333333333 + 512)), "le Bilan suit aussitôt : solde = 0 − 3 193,58");
-  // Salle (80 kg) : séries × 1 min d'effort / 60 × (6,0 − 1,5) × 80 = 6 kcal par série ; durée affichée 5 min par série.
-  // Développé couché 2 + pec fly 3 + élévations latérales aux haltères 3 = 8 séries → 48 kcal, ~40 min.
+  // Salle (80 kg) : 0,12 × 80 = 9,6 kcal par série ; durée affichée 5 min par série.
+  // Développé couché 2 + pec fly 3 + élévations latérales aux haltères 3 = 8 séries → 76,8 kcal, ~40 min.
   const total = page.locator("#salle-total");
   verif((await total.textContent()).includes("Touche les exercices faits") && (await page.locator('[data-act="tout-decocher"]').count()) === 0, "aucun exercice coché : pas de bouton « Tout décocher »");
   for (const id of ["developpe_couche", "pec_fly", "elevation_halteres"]) await toucher(page.locator(`[data-act="exercice"][data-id="${id}"]`));
-  verif(proche(await dep(), 2681.5833333333333 + 512 + 48), "3 exercices, 8 séries : + 48 kcal");
-  verif((await total.getAttribute("data-series")) === "8" && proche(Number(await total.getAttribute("data-kcal")), 48) && (await total.textContent()).includes("3 exercices · 8 séries · ~40 min · +48 kcal"), "total affiché : 3 exercices · 8 séries · ~40 min · +48 kcal", await total.textContent());
+  verif(proche(await dep(), 2681.5833333333333 + 512 + 76.8), "3 exercices, 8 séries : + 76,8 kcal");
+  verif((await total.getAttribute("data-series")) === "8" && proche(Number(await total.getAttribute("data-kcal")), 76.8) && (await total.textContent()).includes("3 exercices · 8 séries · ~40 min · +77 kcal"), "total affiché : 3 exercices · 8 séries · ~40 min · +77 kcal", await total.textContent());
   verif((await page.locator('[data-act="exercice"][data-id="pec_fly"]').getAttribute("aria-pressed")) === "true" && (await page.locator(".exercice.coche").count()) === 3, "exercices cochés bien visibles (aria-pressed, 3 cochés)");
-  // Décocher le pec fly : 5 séries → 30 kcal.
+  verif((await lu(page.locator('[data-garde="calcul-salle"]'))).includes("0,12 kcal par kg et par série menée à l'échec, soit environ 10 kcal par série à 80,0 kg."), "« Comment c'est calculé » : kcal par série au poids du jour", await lu(page.locator('[data-garde="calcul-salle"]')));
+  // Décocher le pec fly : 5 séries → 48 kcal.
   await toucher(page.locator('[data-act="exercice"][data-id="pec_fly"]'));
-  verif(proche(await dep(), 2681.5833333333333 + 512 + 30) && (await total.getAttribute("data-series")) === "5", "retoucher décoche : 5 séries, + 30 kcal");
+  verif(proche(await dep(), 2681.5833333333333 + 512 + 48) && (await total.getAttribute("data-series")) === "5", "retoucher décoche : 5 séries, + 48 kcal");
   await toucher(page.locator('[data-act="tout-decocher"]'));
   verif(proche(await dep(), 2681.5833333333333 + 512) && (await page.locator(".exercice.coche").count()) === 0 && (await etatStocke(page)).activite.exercices.length === 0, "« Tout décocher » : plus d'exercice, dépense de la salle à 0");
   // Groupes dans l'ordre, avec leur titre.
@@ -626,7 +627,7 @@ console.log("\n7f. Unités d'affichage, teneurs brutes, textes visibles");
   const refEpa = await epa.locator(".nut-ref").textContent();
   verif(refEpa.includes("250 mg") && !refEpa.includes(" g"), "EPA : référence « 250 mg »", refEpa);
   verif((await page.locator('#vue-bilan .ligne-nut[data-cle="arachidonique"] .nut-val').textContent()).trim() === "100 mg", "arachidonique : 0,1 g affiché 100 mg");
-  verif((await page.locator("#vue-bilan .energie").textContent()).includes("facteur 1,46") && (await page.locator("#vue-bilan .energie").textContent()).includes("salle 6 MET"), "sources de la dépense au format français (facteur 1,46)");
+  verif((await page.locator("#vue-bilan .energie").textContent()).includes("facteur 1,46") && (await lu(page.locator("#vue-bilan .energie"))).includes("salle, 0,12 kcal par kg et par série"), "sources de la dépense au format français (facteur 1,46 ; salle 0,12)");
   // Eau : 2 œufs = 100 g à 75,9 % d'eau → 0,08 L sur 2,5 L.
   const eau = page.locator('#vue-bilan .ligne-nut[data-cle="eau"]');
   const vEau = FOODS.aliments.find((a) => a.id === "oeuf").valeurs.eau.v;
@@ -849,18 +850,18 @@ async function construireSemaine(page) {
   await construireSemaine(page);
   const jours = await page.locator(".semaine .sj").evaluateAll((els) => els.map((e) => ({ date: e.dataset.date, etat: e.dataset.etat, solde: e.dataset.solde ? Number(e.dataset.solde) : null })));
   verif(jours.length === 7 && jours.map((j) => j.etat).join() === "rempli,non rempli,rempli,en cours,à venir,à venir,à venir", "7 lignes : lundi rempli, mardi non rempli, mercredi rempli, jeudi en cours, 3 à venir", jours.map((j) => j.etat).join());
-  // Lundi : 134 − 2681,5833 = −2547,5833 ; mercredi : 268 − (2681,5833 + 184 + 10 séries × 6 = 60) = −2657,5833 ;
+  // Lundi : 134 − 2681,5833 = −2547,5833 ; mercredi : 268 − (2681,5833 + 184 + 10 séries × 9,6 = 96) = −2693,5833 ;
   // jeudi : 67 − 1829,62 × 35/24 (79,5 kg) = 67 − 2668,1958 = −2601,1958.
-  verif(proche(jours[0].solde, -2547.5833333333333) && proche(jours[2].solde, -2657.5833333333333) && proche(jours[3].solde, -2601.195833333333), "soldes du lundi, du mercredi et du jeudi");
+  verif(proche(jours[0].solde, -2547.5833333333333) && proche(jours[2].solde, -2693.5833333333333) && proche(jours[3].solde, -2601.195833333333), "soldes du lundi, du mercredi et du jeudi");
   verif((await page.locator('.sj[data-date="2026-11-02"] .sj-solde.deficit').textContent()) === "−2 548", "lundi : « −2 548 » en vert (déficit)");
-  // Jours terminés (lundi, mercredi) : 402 − (2681,5833 + 2925,5833 = 5607,1667) = −5205,1667 ; moyenne −2602,58 ; protéines 40,5 / 2 = 20,25 g.
-  // Avec aujourd'hui (jeudi, en cours) : 469 − 8275,3625 = −7806,3625.
+  // Jours terminés (lundi, mercredi) : 402 − (2681,5833 + 2961,5833 = 5643,1667) = −5241,1667 ; moyenne −2620,58 ; protéines 40,5 / 2 = 20,25 g.
+  // Avec aujourd'hui (jeudi, en cours) : 469 − 8311,3625 = −7842,3625.
   const verdict = page.locator(".verdict");
-  verif(proche(Number(await verdict.getAttribute("data-solde")), -5205.166666666667) && (await verdict.getAttribute("data-jours")) === "2", "solde des jours terminés −5205,17 sur 2 jours");
-  verif(proche(Number(await page.locator(".verdict-avec").getAttribute("data-solde")), -7806.3625) && (await lu(page.locator(".verdict-avec"))) === "Avec aujourd'hui (en cours) : déficit de 7 806 kcal (3 jours)", "seconde ligne avec aujourd'hui : −7806,36 sur 3 jours");
-  verif((await lu(verdict.locator(".verdict-texte"))) === net("Déficit de 5 205 kcal sur la semaine (2 jours remplis)"), "verdict des jours terminés « Déficit de 5 205 kcal sur la semaine (2 jours remplis) »");
+  verif(proche(Number(await verdict.getAttribute("data-solde")), -5241.166666666667) && (await verdict.getAttribute("data-jours")) === "2", "solde des jours terminés −5241,17 sur 2 jours");
+  verif(proche(Number(await page.locator(".verdict-avec").getAttribute("data-solde")), -7842.3625) && (await lu(page.locator(".verdict-avec"))) === "Avec aujourd'hui (en cours) : déficit de 7 842 kcal (3 jours)", "seconde ligne avec aujourd'hui : −7842,36 sur 3 jours");
+  verif((await lu(verdict.locator(".verdict-texte"))) === net("Déficit de 5 241 kcal sur la semaine (2 jours remplis)"), "verdict des jours terminés « Déficit de 5 241 kcal sur la semaine (2 jours remplis) »");
   const suite = await lu(verdict);
-  verif(suite.includes("−2 603 kcal par jour") && suite.includes("20,3 g par jour") && suite.includes("Poids de début : 80,0 kg (lun. 02/11). Résultat à la pesée de lundi prochain (09/11)."), "moyenne par jour, protéines et poids (résultat attendu lundi prochain)", suite);
+  verif(suite.includes("−2 621 kcal par jour") && suite.includes("20,3 g par jour") && suite.includes("Poids de début : 80,0 kg (lun. 02/11). Résultat à la pesée de lundi prochain (09/11)."), "moyenne par jour, protéines et poids (résultat attendu lundi prochain)", suite);
   verif((await page.locator("#vue-bilan .aide").allTextContents()).some((x) => x.includes("La dépense est une estimation")) && (await page.locator(".dimanche").count()) === 0, "phrase sur l'estimation ; pas de rappel du dimanche un jeudi");
   verif(await page.locator('[data-act="semaine"][data-d="7"]').isDisabled(), "pas de semaine après la semaine en cours");
   await page.locator(".verdict").evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + window.scrollY - window.innerHeight + 80)); // verdict visible
@@ -902,9 +903,9 @@ async function construireSemaine(page) {
   verif(lignes.length === 22 && lignes[6].split(";").length === 13, "21 lignes, 13 colonnes séparées par « ; »");
   verif(lignes[10].startsWith("2026-11-05;jeudi;en cours;67;"), "aujourd'hui « en cours » dans le fichier", lignes[10]);
   verif(lignes[7] === "2026-11-02;lundi;rempli;134;2682;-2548;13,5;0,5;8,6;0;;non;80,0", "ligne du lundi", lignes[7]);
-  verif(lignes[9].startsWith("2026-11-04;mercredi;rempli;268;2926;-2658;27,0;") && lignes[9].includes(";184;Leg extension, Leg curl, Adducteurs (10 séries);"), "ligne du mercredi (184 kcal actives, exercices cochés)", lignes[9]);
-  verif(lignes[15] === "Total (jours terminés comptés);;2 jours;402;5607;-5205" && lignes[16] === "Total avec aujourd'hui (en cours);;3 jours;469;8275;-7806", "les deux totaux", lignes[15] + " | " + lignes[16]);
-  verif(lignes[19] === "Verdict;Déficit de 5 205 kcal sur la semaine (2 jours remplis)" && lignes[20] === "Verdict avec aujourd'hui;Avec aujourd'hui (en cours) : déficit de 7 806 kcal (3 jours)", "les deux verdicts dans le fichier", lignes[19] + " | " + lignes[20]);
+  verif(lignes[9].startsWith("2026-11-04;mercredi;rempli;268;2962;-2694;27,0;") && lignes[9].includes(";184;Leg extension, Leg curl, Adducteurs (10 séries);"), "ligne du mercredi (184 kcal actives, exercices cochés)", lignes[9]);
+  verif(lignes[15] === "Total (jours terminés comptés);;2 jours;402;5643;-5241" && lignes[16] === "Total avec aujourd'hui (en cours);;3 jours;469;8311;-7842", "les deux totaux", lignes[15] + " | " + lignes[16]);
+  verif(lignes[19] === "Verdict;Déficit de 5 241 kcal sur la semaine (2 jours remplis)" && lignes[20] === "Verdict avec aujourd'hui;Avec aujourd'hui (en cours) : déficit de 7 842 kcal (3 jours)", "les deux verdicts dans le fichier", lignes[19] + " | " + lignes[20]);
 
   // iPhone : menu de partage quand il accepte le fichier ; annulation sans erreur ni téléchargement.
   await page.evaluate(() => {
@@ -951,8 +952,8 @@ async function construireSemaine(page) {
   verif((await lu(page.locator(".evolution-poids"))) === "Poids de début : 79,4 kg (lun. 09/11). Résultat à la pesée de lundi prochain (16/11).", "semaine du 09/11 : résultat attendu à la pesée du 16/11");
   await toucher(page.locator('[data-act="semaine"][data-d="-7"]'));
   verif((await lu(page.locator(".evolution-poids"))) === "Poids : 80,0 kg (lun. 02/11) → 79,4 kg (lun. 09/11), soit −0,6 kg", "semaine du 02/11 : 80,0 → 79,4 kg, soit −0,6 kg");
-  // Mercredi 04/11 (pas de pesée ce jour-là) : dépense avec la pesée du lundi 02/11 = 80 kg → 2681,5833 + 184 + 60.
-  verif(proche(Number(await page.locator('.sj[data-date="2026-11-04"]').getAttribute("data-solde")), 268 - 2925.5833333333333), "mercredi : dépense calculée avec la pesée du lundi");
+  // Mercredi 04/11 (pas de pesée ce jour-là) : dépense avec la pesée du lundi 02/11 = 80 kg → 2681,5833 + 184 + 96.
+  verif(proche(Number(await page.locator('.sj[data-date="2026-11-04"]').getAttribute("data-solde")), 268 - 2961.5833333333333), "mercredi : dépense calculée avec la pesée du lundi");
   await ctx.close();
 }
 {

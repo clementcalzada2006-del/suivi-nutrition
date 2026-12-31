@@ -90,8 +90,8 @@ Une appli web ne peut pas lire l'app Santé : le chiffre se recopie à la main, 
 
 Onglet Activité, carte **Salle** : tous les exercices, groupés par muscle (Pecs, Dos, Épaules, Jambes), chacun avec son nombre de séries (`exercices` dans `donnees/activite.json`). Toucher un exercice le coche, retoucher le décoche ; « Tout décocher » efface la journée. Le total affiche le nombre d'exercices, de séries, la durée estimée et les kcal ajoutées.
 
-- Toutes les séries vont à l'échec : 1 min d'effort par série, comptée à 6,0 MET (Compendium 2024, code 02050). Dépense ajoutée = séries × 1/60 × (6,0 − 1,5) × poids, soit 6,3 kcal par série à 84 kg. Les 4 min de repos ne dépensent rien de plus qu'assis (déjà dans la journée sédentaire).
-- Durée affichée = séries × (1 + 4) min. Ces durées sont des hypothèses, pas des valeurs publiées.
+- Toutes les séries vont à l'échec. Dépense ajoutée = séries × 0,12 kcal × poids (`kcal_par_kg_et_par_serie`), soit 10 kcal par série à 85 kg. La valeur est le milieu des mesures faites en laboratoire (études dans `sources`) : elle comprend l'effort, la récupération entre les séries et la dépense qui continue après la séance. Une hausse le lendemain n'est pas comptée, les études se contredisent.
+- Durée affichée = séries × (1 + 4) min : une hypothèse, sans effet sur les calories.
 - Ajouter un exercice : une entrée `{ "id", "nom", "groupe", "series" }` dans `exercices`, puis `npm test` et changer `VERSION`.
 - Les journées enregistrées avec l'ancien format (un module `seance`) restent comptées grâce à `seances_anciennes`, avec la même formule.
 

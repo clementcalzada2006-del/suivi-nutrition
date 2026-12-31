@@ -74,30 +74,30 @@ console.log("\nDépense");
 verif(C.depense(activite, null, 15, { km: 5, exercices: [] }) === null, "sans poids : dépense inconnue");
 // 80 kg, 15 % : repos = 370 + 21,6 × 80 × 0,85 = 1838,8 ; × 35/24 = 2681,583333…
 // Marche 6,2 km : 6,2 × (3,8 − 1,5) × 80 / 5 = 228,16.
-// Salle : séries à l'échec, 1 min d'effort par série à 6,0 MET (code 02050), repos non compté en plus :
-// 1 série à 80 kg = 1/60 × (6,0 − 1,5) × 80 = 6 kcal ; durée affichée = séries × (1 + 4) = 5 min par série.
-// Développé couché 2 + développé incliné 2 + pec fly 3 + élévations poulie 3 = 10 séries → 60 kcal, 50 min.
+// Salle : 0,12 kcal par kg et par série menée à l'échec, récupération comprise : 1 série à 80 kg = 9,6 kcal ; durée affichée = 5 min par série.
+// Développé couché 2 + développé incliné 2 + pec fly 3 + élévations poulie 3 = 10 séries → 96 kcal, 50 min.
 const d = C.depense(activite, 80, 15, { km: 6.2, exercices: ["developpe_couche", "developpe_incline_smith", "pec_fly", "elevation_poulie"] });
 verif(proche(d.repos, 1838.8), "repos Cunningham = 1838,8 kcal");
 verif(proche(d.sedentaire, 2681.5833333333333), "journée sédentaire = 2681,58 kcal");
 verif(proche(d.active, 228.16), "ancienne journée en km : marche 6,2 km = 228,16 kcal");
-verif(proche(d.salle, 60) && d.minutesSalle === 50, "4 exercices, 10 séries : 50 min, 60 kcal");
-verif(proche(d.total, 2681.5833333333333 + 228.16 + 60), "total = 2969,74 kcal");
-// Calories actives de l'app Santé : ajoutées telles quelles, à la place de la marche calculée. 2681,5833 + 300 + 60 = 3041,5833.
+verif(proche(d.salle, 96) && d.minutesSalle === 50, "4 exercices, 10 séries : 50 min, 96 kcal");
+verif(proche(d.total, 2681.5833333333333 + 228.16 + 96), "total = 3005,74 kcal");
+// Calories actives de l'app Santé : ajoutées telles quelles, à la place de la marche calculée. 2681,5833 + 300 + 96 = 3077,5833.
 const ds = C.depense(activite, 80, 15, { sante: 300, exercices: ["developpe_couche", "developpe_incline_smith", "pec_fly", "elevation_poulie"] });
-verif(ds.active === 300 && proche(ds.total, 3041.5833333333333), "app Santé 300 kcal + 10 séries = 3041,58 kcal");
+verif(ds.active === 300 && proche(ds.total, 3077.5833333333333), "app Santé 300 kcal + 10 séries = 3077,58 kcal");
 verif(C.depense(activite, 80, 15, { sante: 300, km: 6.2 }).active === 300 && proche(C.depense(activite, 80, 15, { sante: 0, km: 5 }).active, 184), "app Santé et km : jamais comptés deux fois ; 0 kcal → la marche des anciens km (5 km = 184)");
 verif(C.depense(activite, 80, 15, C.activiteVide()).active === 0, "rien de noté : 0 kcal active");
-// Exemple de la demande, 84 kg : 1 série = 1/60 × 4,5 × 84 = 6,3 kcal ; 10 séries = 63 kcal.
-verif(proche(C.kcalSalle(activite, 1, 84), 6.3) && proche(C.kcalSalle(activite, 10, 84), 63), "84 kg : 6,3 kcal par série, 63 kcal pour 10 séries");
-// Jambes (leg extension 4 + leg curl 3 + adducteurs 3 = 10 séries) → 60 kcal à 80 kg.
+// 85 kg : 1 série = 0,12 × 85 = 10,2 kcal ; pecs + épaules, 16 séries = 163,2 kcal.
+verif(proche(C.kcalSalle(activite, 1, 85), 10.2) && proche(C.kcalSalle(activite, 16, 85), 163.2) && C.kcalSalle(activite, 1, null) === null, "85 kg : 10,2 kcal par série, 163,2 kcal pour 16 séries ; sans poids, inconnu");
+verif(activite.salle.source.split(", ").every((k) => activite.sources[k]), "salle : les études citées sont dans la liste des sources");
+// Jambes (leg extension 4 + leg curl 3 + adducteurs 3 = 10 séries) → 96 kcal à 80 kg.
 const salle = (jour) => C.depense(activite, 80, 15, { km: 0, ...jour }).salle;
-verif(proche(salle({ exercices: ["leg_extension", "leg_curl", "adducteurs"] }), 60), "jambes : 10 séries = 60 kcal");
-verif(proche(salle({ exercices: ["leg_curl", "inconnu", "pec_fly"] }), 36), "id inconnu ignoré : leg curl 3 + pec fly 3 = 6 séries = 36 kcal");
+verif(proche(salle({ exercices: ["leg_extension", "leg_curl", "adducteurs"] }), 96), "jambes : 10 séries = 96 kcal");
+verif(proche(salle({ exercices: ["leg_curl", "inconnu", "pec_fly"] }), 57.6), "id inconnu ignoré : leg curl 3 + pec fly 3 = 6 séries = 57,6 kcal");
 verif(salle({ exercices: [] }) === 0 && salle({}) === 0, "aucun exercice : 0");
 // Ancien format (activite.seance) : modules de seances_anciennes, même formule.
-// Pecs + épaules 12 séries → 72 kcal ; dos + épaules 12 → 72 ; jambes 10 → 60 ; jambes + épaules 16 → 96.
-verif(proche(salle({ seance: "pecs_epaules" }), 72) && proche(salle({ seance: "dos_epaules" }), 72) && proche(salle({ seance: "jambes" }), 60) && proche(salle({ seance: "jambes_epaules" }), 96), "ancien format « seance » : 72, 72, 60 et 96 kcal");
+// Pecs + épaules 12 séries → 115,2 kcal ; dos + épaules 12 → 115,2 ; jambes 10 → 96 ; jambes + épaules 16 → 153,6.
+verif(proche(salle({ seance: "pecs_epaules" }), 115.2) && proche(salle({ seance: "dos_epaules" }), 115.2) && proche(salle({ seance: "jambes" }), 96) && proche(salle({ seance: "jambes_epaules" }), 153.6), "ancien format « seance » : 115,2, 115,2, 96 et 153,6 kcal");
 verif(salle({ seance: "module_inconnu" }) === 0, "ancien module inconnu ignoré");
 verif(C.libelleSalle(activite, { exercices: ["developpe_couche", "tirage_convergent"] }) === "Développé couché, Tirage convergent (4 séries)" && C.libelleSalle(activite, { seance: "jambes" }) === "Jambes (10 séries)" && C.libelleSalle(activite, {}) === "", "libellés courts de la salle (nouveau et ancien format)");
 verif(activite.exercices.length === 12 && activite.exercices[1].id === "developpe_incline_smith" && activite.exercices.some((e) => e.id === "elevation_halteres") && !("seances" in activite), "12 exercices, développé incliné après le couché, élévations aux haltères, plus de modules affichés");
@@ -278,31 +278,31 @@ console.log("\nBilan de la semaine");
   verif(b.jours.map((j) => j.nomJour).join() === "lundi,mardi,mercredi,jeudi,vendredi,samedi,dimanche" && b.dimanche === "2026-11-08", "7 jours, du lundi au dimanche");
   verif(C.lundiDe("2026-11-08") === "2026-11-02" && C.lundiDe("2026-11-02") === "2026-11-02" && C.lundiDe("2026-11-05") === "2026-11-02", "lundi de la semaine (dimanche, lundi, jeudi)");
   verif(C.estDimanche("2026-11-08") && !C.estDimanche("2026-11-07"), "dimanche reconnu");
-  // Lundi (format actuel) : 2 œufs = 134 kcal ; app Santé 250 kcal ; développé couché 2 + pec fly 3 = 5 séries × 6 = 30 kcal ;
-  // dépense 2681,5833 + 250 + 30 = 2961,5833 ; solde 134 − 2961,5833 = −2827,5833.
-  verif(lu.etat === "rempli" && lu.totaux.energie === 134 && lu.active === 250 && proche(lu.depense, 2961.5833333333333) && proche(lu.solde, -2827.5833333333333) && lu.poids === 80 && lu.salle === "Développé couché, Pec fly (5 séries)", "lundi (app Santé + exercices) : 134 kcal, solde −2827,58, pesée 80 kg");
+  // Lundi (format actuel) : 2 œufs = 134 kcal ; app Santé 250 kcal ; développé couché 2 + pec fly 3 = 5 séries × 9,6 = 48 kcal ;
+  // dépense 2681,5833 + 250 + 48 = 2979,5833 ; solde 134 − 2979,5833 = −2845,5833.
+  verif(lu.etat === "rempli" && lu.totaux.energie === 134 && lu.active === 250 && proche(lu.depense, 2979.5833333333333) && proche(lu.solde, -2845.5833333333333) && lu.poids === 80 && lu.salle === "Développé couché, Pec fly (5 séries)", "lundi (app Santé + exercices) : 134 kcal, solde −2845,58, pesée 80 kg");
   // Mardi : seule une archive « manuel » (6 œufs) → exclue → non rempli.
   verif(ma.etat === "non rempli" && ma.solde === null && ma.totaux.energie === 0, "mardi : archive « manuel » exclue → non rempli");
   // Mercredi : deux archives « minuit » → 2 + 2 œufs = 268 kcal ; activité de la dernière : 5 km, jambes.
-  // Ancien format (« seance »: "jambes", 10 séries → 60 kcal). Dépense : 2681,5833 + marche 5 × 2,3 × 80 / 5 = 184 + 60 = 2925,5833 ; solde −2657,5833.
-  verif(me.totaux.energie === 268 && proche(me.active, 184) && me.salle === "Jambes (10 séries)" && proche(me.depense, 2925.5833333333333) && proche(me.solde, -2657.5833333333333), "mercredi (anciens km et module) : 2 archives « minuit » concaténées (268 kcal), solde −2657,58");
+  // Ancien format (« seance »: "jambes", 10 séries → 96 kcal). Dépense : 2681,5833 + marche 5 × 2,3 × 80 / 5 = 184 + 96 = 2961,5833 ; solde −2693,5833.
+  verif(me.totaux.energie === 268 && proche(me.active, 184) && me.salle === "Jambes (10 séries)" && proche(me.depense, 2961.5833333333333) && proche(me.solde, -2693.5833333333333), "mercredi (anciens km et module) : 2 archives « minuit » concaténées (268 kcal), solde −2693,58");
   // Jeudi (aujourd'hui) : état en cours, 1 œuf = 67 kcal ; pesée 79,5 kg : 370 + 21,6 × 79,5 × 0,85 = 1829,62 × 35/24 = 2668,1958 ; solde −2601,1958.
   verif(je.etat === "en cours" && je.totaux.energie === 67 && je.poids === 79.5 && proche(je.depense, 2668.195833333333) && proche(je.solde, -2601.195833333333) && je.activite.creatine, "jeudi (aujourd'hui) : « en cours », 67 kcal, solde −2601,20");
   verif([ve, sa, di].every((j) => j.etat === "à venir" && j.depense === null), "vendredi à dimanche : à venir");
-  // Jours TERMINÉS remplis (lundi, mercredi) : 134 + 268 = 402 kcal ; dépense 2961,5833 + 2925,5833 = 5887,1667 ;
-  // solde −5485,1667 ; moyenne −2742,5833 ; protéines (13,5 + 27) / 2 = 20,25.
-  // Avec aujourd'hui (en cours) : 469 kcal ; dépense 8555,3625 ; solde −8086,3625 (3 jours).
+  // Jours TERMINÉS remplis (lundi, mercredi) : 134 + 268 = 402 kcal ; dépense 2979,5833 + 2961,5833 = 5941,1667 ;
+  // solde −5539,1667 ; moyenne −2769,5833 ; protéines (13,5 + 27) / 2 = 20,25.
+  // Avec aujourd'hui (en cours) : 469 kcal ; dépense 8609,3625 ; solde −8140,3625 (3 jours).
   const t = b.totaux;
-  verif(t.jours === 2 && t.mange === 402 && proche(t.depense, 5887.166666666667) && proche(t.solde, -5485.166666666667) && proche(t.soldeMoyen, -2742.5833333333335) && proche(t.proteinesMoyennes, 20.25), "jours terminés : 2 jours, 402 kcal, solde −5485,17, moyenne −2742,58, 20,25 g de protéines");
+  verif(t.jours === 2 && t.mange === 402 && proche(t.depense, 5941.166666666667) && proche(t.solde, -5539.166666666667) && proche(t.soldeMoyen, -2769.5833333333335) && proche(t.proteinesMoyennes, 20.25), "jours terminés : 2 jours, 402 kcal, solde −5539,17, moyenne −2769,58, 20,25 g de protéines");
   const ta = b.totauxAvecAujourdhui;
-  verif(ta.jours === 3 && ta.mange === 469 && proche(ta.depense, 8555.3625) && proche(ta.solde, -8086.3625), "avec aujourd'hui : 3 jours, 469 kcal, solde −8086,36");
+  verif(ta.jours === 3 && ta.mange === 469 && proche(ta.depense, 8609.3625) && proche(ta.solde, -8140.3625), "avec aujourd'hui : 3 jours, 469 kcal, solde −8140,36");
   // Moyennes par jour (lundi 2 œufs, mercredi 4) : 3 œufs = 150 g → 201 kcal, 15,6 × 1,5 = 23,4 µg de biotine. Ni aujourd'hui, ni les jours vides.
   const moy = C.moyennesSemaine(b, foods);
   verif(proche(moy.energie.total, 201) && proche(moy.vitB8.total, 23.4) && !moy.vitB8.incomplet && Object.keys(moy).length === 41, "moyennes par jour : 201 kcal et 23,4 µg de biotine sur 2 jours");
   // Début = dernière pesée au lundi 02/11 ou avant (80) ; fin = première pesée au 09/11 ou après : aucune.
   verif(b.poids.debut.kg === 80 && b.poids.fin === null && b.poids.difference === null, "poids : début 80 kg, fin attendue lundi prochain");
-  verif(C.verdictSemaine(b) === "Déficit de 5 485 kcal sur la semaine (2 jours remplis)", "verdict (jours terminés) : déficit de 5 485 kcal", C.verdictSemaine(b));
-  verif(C.verdictAvecAujourdhui(b) === "Avec aujourd'hui (en cours) : déficit de 8 086 kcal (3 jours)", "verdict avec aujourd'hui : déficit de 8 086 kcal", C.verdictAvecAujourdhui(b));
+  verif(C.verdictSemaine(b) === "Déficit de 5 539 kcal sur la semaine (2 jours remplis)", "verdict (jours terminés) : déficit de 5 485 kcal", C.verdictSemaine(b));
+  verif(C.verdictAvecAujourdhui(b) === "Avec aujourd'hui (en cours) : déficit de 8 140 kcal (3 jours)", "verdict avec aujourd'hui : déficit de 8 086 kcal", C.verdictAvecAujourdhui(b));
   // Semaine précédente : le samedi 31 a un journal mais aucune pesée à cette date ou avant → dépense inconnue, non compté.
   const b0 = C.bilanSemaine({ lundi: "2026-10-26", aujourdhui: "2026-11-05", etat, historique, foods, activite });
   verif(b0.jours[5].etat === "dépense inconnue" && b0.totaux.jours === 0 && b0.totaux.solde === 0, "jour sans pesée : « dépense inconnue », non compté");
@@ -323,16 +323,16 @@ console.log("\nBilan de la semaine");
   verif(lignes.length === 22 && lignes.at(-1) === "", "CSV : 21 lignes (5 d'en-tête, vide, titres, 7 jours, vide, total, total avec aujourd'hui, moyenne, poids, verdict, verdict avec aujourd'hui)", String(lignes.length));
   verif(lignes[10].startsWith("2026-11-05;jeudi;en cours;67;2668;-2601;"), "CSV : aujourd'hui « en cours »", lignes[10]);
   verif(lignes[6] === "Date;Jour;État;kcal mangées;Dépense (kcal);Solde (kcal);Protéines (g);Glucides (g);Lipides (g);Calories actives (kcal);Séance;Créatine;Poids (kg)" && lignes.slice(7, 14).every((l) => l.split(";").length === 13), "CSV : 13 colonnes séparées par « ; »", lignes[6]);
-  // Lundi : 134 ; 2962 ; −2828 ; P 13,5 ; G 0,52 → 0,5 ; L 8,62 → 8,6 ; 250 kcal actives ; exercices ; créatine oui ; 80,0 kg.
-  verif(lignes[7] === "2026-11-02;lundi;rempli;134;2962;-2828;13,5;0,5;8,6;250;Développé couché, Pec fly (5 séries);oui;80,0", "CSV : ligne du lundi (exercices cochés), virgule décimale", lignes[7]);
+  // Lundi : 134 ; 2980 ; −2846 ; P 13,5 ; G 0,52 → 0,5 ; L 8,62 → 8,6 ; 250 kcal actives ; exercices ; créatine oui ; 80,0 kg.
+  verif(lignes[7] === "2026-11-02;lundi;rempli;134;2980;-2846;13,5;0,5;8,6;250;Développé couché, Pec fly (5 séries);oui;80,0", "CSV : ligne du lundi (exercices cochés), virgule décimale", lignes[7]);
   verif(lignes[8] === "2026-11-03;mardi;non rempli;;2682;;;;;0;;non;", "CSV : mardi non rempli (dépense affichée, pas de solde)", lignes[8]);
   verif(lignes[9].includes(";184;Jambes (10 séries);") && lignes[13].startsWith("2026-11-08;dimanche;à venir;"), "CSV : ancien module du mercredi, dimanche à venir");
-  // Moyennes (jours terminés) : 402 / 2 = 201 ; 5887,1667 / 2 = 2943,58 → 2944 ; −2742,58 → −2743 ; P 20,25 → 20,3 ; G 0,78 → 0,8 ; L 12,93 → 12,9.
-  verif(lignes[15] === "Total (jours terminés comptés);;2 jours;402;5887;-5485", "CSV : total des jours terminés", lignes[15]);
-  verif(lignes[16] === "Total avec aujourd'hui (en cours);;3 jours;469;8555;-8086", "CSV : total avec aujourd'hui", lignes[16]);
-  verif(lignes[17] === "Moyenne par jour;;;201;2944;-2743;20,3;0,8;12,9", "CSV : moyenne", lignes[17]);
+  // Moyennes (jours terminés) : 402 / 2 = 201 ; 5941,1667 / 2 = 2970,58 → 2971 ; −2769,58 → −2770 ; P 20,25 → 20,3 ; G 0,78 → 0,8 ; L 12,93 → 12,9.
+  verif(lignes[15] === "Total (jours terminés comptés);;2 jours;402;5941;-5539", "CSV : total des jours terminés", lignes[15]);
+  verif(lignes[16] === "Total avec aujourd'hui (en cours);;3 jours;469;8609;-8140", "CSV : total avec aujourd'hui", lignes[16]);
+  verif(lignes[17] === "Moyenne par jour;;;201;2971;-2770;20,3;0,8;12,9", "CSV : moyenne", lignes[17]);
   verif(lignes[18] === "Poids;80,0 kg (lun. 02/11);;;Résultat à la pesée de lundi prochain (09/11).", "CSV : poids de début, fin en attente (cellule vide)", lignes[18]);
-  verif(lignes[19] === "Verdict;Déficit de 5 485 kcal sur la semaine (2 jours remplis)" && lignes[20] === "Verdict avec aujourd'hui;Avec aujourd'hui (en cours) : déficit de 8 086 kcal (3 jours)", "CSV : les deux verdicts", lignes[19] + " | " + lignes[20]);
+  verif(lignes[19] === "Verdict;Déficit de 5 539 kcal sur la semaine (2 jours remplis)" && lignes[20] === "Verdict avec aujourd'hui;Avec aujourd'hui (en cours) : déficit de 8 140 kcal (3 jours)", "CSV : les deux verdicts", lignes[19] + " | " + lignes[20]);
   verif(!/\d\.\d/.test(csv.replace(/\d{4}-\d{2}-\d{2}/g, "")), "CSV : aucun point décimal");
 }
 
