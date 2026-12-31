@@ -359,6 +359,9 @@ console.log("\nAudit : tailles, cuisson, facteur des acides gras, mélange, alim
   verif(proche(po.valeurs.vitC.v, 89.63333333333333) && po.valeurs.vitC.codes.join() === "20087,20085,20168" && !("ciqual" in po), "poivrons : vit. C = moyenne au tiers (89,63 mg), trois codes");
   verif(po.facteur_acides_gras === undefined && po.lipides_ciqual === undefined, "poivrons : pas de facteur (lipides Ciqual « < 0,5 »)");
   verif(proche(C.apport(po, 150, "vitC"), 134.45) && proche(C.apport(po, 150, "ala"), 0.01) && proche(C.apport(po, 150, "linoleique"), 0.025), "poivrons 150 g : vit. C 134,45 mg, ALA 0,01 g, linoléique 0,025 g");
+  // Petits pois carottes : 70 % de 20084 + 30 % de 20208 ; facteur des acides gras 0,7 / 0,418.
+  const pc = parId.petits_pois_carottes;
+  verif(proche(C.apport(pc, 300, "energie"), 159) && proche(C.apport(pc, 300, "vitA"), 1168.2) && proche(C.apport(pc, 300, "ala"), 3 * 0.0224 * 0.7 / 0.418), "petits pois carottes 300 g : 159 kcal, vit. A 1 168 µg, ALA 0,113 g");
   // Étiquette « < 0,5 » ou « ≈ 0 » : valeur non mesurée, pas de facteur (sinon les oméga tomberaient à 0).
   verif(["brocolis", "oignons", "haricots_verts", "jus_orange"].every((id) => parId[id].facteur_acides_gras === undefined), "étiquette « < 0,5 » ou « ≈ 0 » : pas de facteur des acides gras");
   verif(C.apport(parId.brocolis, 150, "ala") > 0, "brocolis : oméga 3 de Ciqual gardés");

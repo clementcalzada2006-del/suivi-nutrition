@@ -7301,6 +7301,558 @@
       "notes": "Produit U BIO (sachet de 600 g) : « Mélange de poivrons lanières rouge, vert et jaune, surgelés, issus de l'agriculture biologique ». Ingrédients : poivrons rouges (minimum 27 %), poivrons verts (minimum 27 %), poivrons jaunes (minimum 27 %), tous bio. Énergie et macros : fiche produit Système U du 2026-11-21 (https://www.coursesu.com/p/trio-de-poivrons---600g/4359817.html). Vitamines, minéraux et oméga : moyenne au tiers de Ciqual 20087 « Poivron rouge, cru », 20085 « Poivron vert, cru » et 20168 « Poivron jaune, cru » (au moins 27 % de chaque couleur), marquée « estimé » (Ciqual n'a pas de poivron surgelé). Écarts de plus de 15 % entre l'étiquette et cette moyenne : glucides 6,1 contre 4,71 (+29 %) ; lipides 0,5 contre 0,1 (+400 %). L'étiquette est elle-même incohérente : 4 × 0,8 + 4 × 6,1 + 9 × 0,5 + 2 × 1,7 = 35,5 kcal contre 28 déclarées, et « dont saturés 0,5 g » égale les lipides totaux. Il faudra une photo du sachet."
     },
     {
+      "id": "petits_pois_carottes",
+      "nom": "Petits pois carottes U BIO (surgelés)",
+      "categorie": "Légumes surgelés Super U",
+      "icone": "🥕",
+      "unite": "g",
+      "unite_pluriel": "g",
+      "quantites": [
+        150,
+        300,
+        450,
+        600
+      ],
+      "poids_unite_g": null,
+      "poids_source": null,
+      "part_comestible": 1,
+      "part_comestible_source": null,
+      "etat": "surgelé, cru (pesé congelé)",
+      "a_confirmer": false,
+      "source_valeurs": "estime",
+      "ciqual_melange": [
+        {
+          "code": 20084,
+          "nom": "Petits pois, surgelés, crus",
+          "part": 0.7
+        },
+        {
+          "code": 20208,
+          "nom": "Carotte, surgelée, crue",
+          "part": 0.3
+        }
+      ],
+      "notes": "Produit U BIO : « Mélange de petits pois bio et carottes entières bio, issu de l'agriculture biologique. Surgelé ». Ingrédients : petits pois 70 %, carottes entières 30 % (bio). Énergie et macros : fiche produit Système U du 2026-12-31 (https://www.coursesu.com/p/petits-pois-carottes-600g/6196574.html) ; vitamines, minéraux et oméga : moyenne Ciqual selon la recette (70 % de 20084 « Petits pois, surgelés, crus », 30 % de 20208 « Carotte, surgelée, crue »), marqués « estimé ». L'entrée du mélange tout fait, 20214, n'a pas été retenue : la vitamine A, la vitamine E, la vitamine K1 et les oméga 3 et 6 y manquent. Écarts de plus de 15 % entre l'étiquette et cette moyenne : énergie 53 contre 64,6 (-18 %) ; glucides 5,3 contre 8,1 (-35 %) ; lipides 0,7 contre 0,42 (+67 %).",
+      "valeurs": {
+        "energie": {
+          "v": 53.0,
+          "brut": "53",
+          "unite": "kcal",
+          "source": "etiquette",
+          "origine": "fiche produit Système U (coursesu.com)",
+          "url": "https://www.coursesu.com/p/petits-pois-carottes-600g/6196574.html",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "proteines": {
+          "v": 3.9,
+          "brut": "3,9",
+          "unite": "g",
+          "source": "etiquette",
+          "origine": "fiche produit Système U (coursesu.com)",
+          "url": "https://www.coursesu.com/p/petits-pois-carottes-600g/6196574.html",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "glucides": {
+          "v": 5.3,
+          "brut": "5,3",
+          "unite": "g",
+          "source": "etiquette",
+          "origine": "fiche produit Système U (coursesu.com)",
+          "url": "https://www.coursesu.com/p/petits-pois-carottes-600g/6196574.html",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "lipides": {
+          "v": 0.7,
+          "brut": "0,7",
+          "unite": "g",
+          "source": "etiquette",
+          "origine": "fiche produit Système U (coursesu.com)",
+          "url": "https://www.coursesu.com/p/petits-pois-carottes-600g/6196574.html",
+          "date": "2026-12-31",
+          "trace": false
+        },
+        "oleique": {
+          "v": 0.0243,
+          "brut": "moyenne : 7/10 × 0,033 (20084) + 3/10 × 0,004 (20208)",
+          "unite": "g",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            41819,
+            41819
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "linoleique": {
+          "v": 0.138,
+          "brut": "moyenne : 7/10 × 0,15 (20084) + 3/10 × 0,11 (20208)",
+          "unite": "g",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            41826,
+            41826
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "arachidonique": {
+          "v": 0.0,
+          "brut": "moyenne : 7/10 × 0 (20084) + 3/10 × 0 (20208)",
+          "unite": "g",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            42046,
+            42046
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "ala": {
+          "v": 0.0224,
+          "brut": "moyenne : 7/10 × 0,029 (20084) + 3/10 × 0,007 (20208)",
+          "unite": "g",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            41833,
+            41833
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "epa": {
+          "v": 0.0,
+          "brut": "moyenne : 7/10 × 0 (20084) + 3/10 × 0 (20208)",
+          "unite": "g",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            42053,
+            42053
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "dha": {
+          "v": 0.0,
+          "brut": "moyenne : 7/10 × 0 (20084) + 3/10 × 0 (20208)",
+          "unite": "g",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            42263,
+            42263
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitA": {
+          "v": 389.4,
+          "brut": "moyenne : 7/10 × 102 (20084) + 3/10 × 1060 (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            51104,
+            51104
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB1": {
+          "v": 0.19519999999999998,
+          "brut": "moyenne : 7/10 × 0,26 (20084) + 3/10 × 0,044 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56100,
+            56100
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB2": {
+          "v": 0.08109999999999999,
+          "brut": "moyenne : 7/10 × 0,1 (20084) + 3/10 × 0,037 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56200,
+            56200
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB3": {
+          "v": 1.342,
+          "brut": "moyenne : 7/10 × 1,72 (20084) + 3/10 × 0,46 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56310,
+            56310
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB5": {
+          "v": 0.442,
+          "brut": "moyenne : 7/10 × 0,55 (20084) + 3/10 × 0,19 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56400,
+            56400
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB6": {
+          "v": 0.0866,
+          "brut": "moyenne : 7/10 × 0,083 (20084) + 3/10 × 0,095 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56500,
+            56500
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB8": {
+          "v": null,
+          "brut": "absent de la table",
+          "unite": "µg",
+          "source": "estime",
+          "code": null,
+          "const": null,
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB9": {
+          "v": 40.099999999999994,
+          "brut": "moyenne : 7/10 × 53 (20084) + 3/10 × 10 (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56702,
+            56702
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitB12": {
+          "v": 0.0,
+          "brut": "moyenne : 7/10 × 0 (20084) + 3/10 × 0 (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            56600,
+            56600
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitC": {
+          "v": 13.35,
+          "brut": "moyenne : 7/10 × 18 (20084) + 3/10 × 2,5 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            55100,
+            55100
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitD": {
+          "v": 0.0,
+          "brut": "moyenne : 7/10 × 0 (20084) + 3/10 × 0 (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            52100,
+            52100
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitE": {
+          "v": 0.185,
+          "brut": "moyenne : 7/10 × 0,02 (20084) + 3/10 × 0,57 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            71010,
+            71010
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitK1": {
+          "v": 24.81,
+          "brut": "moyenne : 7/10 × 27,9 (20084) + 3/10 × 17,6 (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            54101,
+            54101
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "vitK2": {
+          "v": null,
+          "brut": "moyenne : 7/10 × traces (20084) + 3/10 × - (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            54104,
+            54104
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "fer": {
+          "v": 1.2029999999999998,
+          "brut": "moyenne : 7/10 × 1,53 (20084) + 3/10 × 0,44 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10260,
+            10260
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "calcium": {
+          "v": 26.199999999999996,
+          "brut": "moyenne : 7/10 × 22 (20084) + 3/10 × 36 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10200,
+            10200
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "magnesium": {
+          "v": 21.799999999999997,
+          "brut": "moyenne : 7/10 × 26 (20084) + 3/10 × 12 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10120,
+            10120
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "potassium": {
+          "v": 177.6,
+          "brut": "moyenne : 7/10 × 153 (20084) + 3/10 × 235 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10190,
+            10190
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "sodium": {
+          "v": 44.9,
+          "brut": "moyenne : 7/10 × 35 (20084) + 3/10 × 68 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10110,
+            10110
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "zinc": {
+          "v": 0.6729999999999999,
+          "brut": "moyenne : 7/10 × 0,82 (20084) + 3/10 × 0,33 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10300,
+            10300
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "phosphore": {
+          "v": 67.3,
+          "brut": "moyenne : 7/10 × 82 (20084) + 3/10 × 33 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10150,
+            10150
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "manganese": {
+          "v": 0.289,
+          "brut": "moyenne : 7/10 × 0,34 (20084) + 3/10 × 0,17 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10251,
+            10251
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "selenium": {
+          "v": null,
+          "brut": "moyenne : 7/10 × 1,01 (20084) + 3/10 × - (20208)",
+          "unite": "µg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10340,
+            10340
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        },
+        "cuivre": {
+          "v": 0.10619999999999999,
+          "brut": "moyenne : 7/10 × 0,12 (20084) + 3/10 × 0,074 (20208)",
+          "unite": "mg",
+          "source": "estime",
+          "codes": [
+            20084,
+            20208
+          ],
+          "consts": [
+            10290,
+            10290
+          ],
+          "date": "2025-11-03",
+          "trace": false
+        }
+      },
+      "lipides_ciqual": 0.418,
+      "facteur_acides_gras": 1.6746411483253587
+    },
+    {
       "id": "kiwi_vert",
       "nom": "Kiwi vert (avec la peau)",
       "categorie": "Fruits",
