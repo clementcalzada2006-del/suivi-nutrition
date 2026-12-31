@@ -23,7 +23,7 @@ Onglets : **Aliments** (ajout en un toucher, fiche « i » avec la provenance de
 - `stockage.js` : enregistrement sur l'appareil (localStorage), avec bandeau d'avertissement si le stockage est indisponible.
 - `donnees/foods.json` : indicateurs suivis et aliments. Les `valeurs` des tables sont remplies par `outils/ciqual.py`, jamais à la main ; seules les valeurs d'étiquette ou d'analyse le sont, avec leur source. Champs particuliers, dont l'ordre de priorité est expliqué en tête de `outils/ciqual.py` : `ciqual_melange` (moyenne de plusieurs entrées, ex. poivrons), `voisins` (autre entrée Ciqual pour un seul nutriment), `graisses` (huiles, graines et farines d'une recette, pour les oméga des pains), `bls` et `bls_pour` (table allemande), `famille` (part qui compte en fruits et légumes ou en viande), `tailles` (ex. tomates cerises), `cuisson` (gras laissé dans le plat, cuisse de poulet), `facteur_acides_gras` (écrit par `remplir` pour un produit dont les lipides viennent de l'étiquette).
 - `donnees/references.json` : références ANSES, EFSA, OMS et WCRF (homme adulte), avec sources et date.
-- `donnees/activite.json` : méthode de calcul de la dépense, exercices de salle, ce que change la créatine (et anciens modules, pour les journées déjà enregistrées).
+- `donnees/activite.json` : méthode de calcul de la dépense, exercices de salle, ce que change la créatine, vraie dépense (et anciens modules, pour les journées déjà enregistrées).
 - `donnees/explications.json` : pour chaque indicateur, à quoi il sert, son intérêt, les apports conseillés, ce qui se passe en dessous et au-dessus, avec les sources. Dans le Bilan, toucher une ligne ouvre cette explication avec le total du jour ou la moyenne de la semaine.
 - `manifest.webmanifest`, `sw.js`, `icons/` : installation et hors ligne.
 - `outils/` : `ciqual.py` (remplissage et vérification des données), `serveur.mjs`, `icones.mjs`, tests.
@@ -94,6 +94,15 @@ Onglet Activité, carte **Salle** : tous les exercices, groupés par muscle (Pec
 - Durée affichée = séries × (1 + 4) min : une hypothèse, sans effet sur les calories.
 - Ajouter un exercice : une entrée `{ "id", "nom", "groupe", "series" }` dans `exercices`, puis `npm test` et changer `VERSION`.
 - Les journées enregistrées avec l'ancien format (un module `seance`) restent comptées grâce à `seances_anciennes`, avec la même formule.
+
+## Vraie dépense
+
+Onglet Poids, carte **Ta vraie dépense** (`vraieDepense` dans `calculs.js`, valeurs et sources dans `vraie_depense` de `donnees/activite.json`) : la dépense déduite des repas notés et de la balance, comparée à l'estimation de l'appli sur les mêmes jours.
+
+- Dépense = kcal mangées − variation du poids × 7 700 kcal par kg. À chaque pesée, on calcule la dépense cumulée depuis la première ; la pente de la droite des moindres carrés donne la dépense par jour.
+- Période : jusqu'à 8 semaines avant la dernière pesée, 4 au minimum, avec au moins 80 % de jours notés. Un jour non noté, ou sous 800 kcal (sans doute incomplet), compte comme la moyenne des autres.
+- Marge à 95 % : 0,5 kg d'eau d'une pesée à l'autre (ou plus, si tes pesées bougent plus) et 1 750 kcal d'incertitude sur la valeur d'un kilo. Avec une pesée par semaine : environ ± 370 à 430 kcal après 4 semaines, ± 190 à 240 après 8.
+- L'estimation de la dépense du jour n'est pas corrigée toute seule.
 
 ## Bilan de la semaine et export
 

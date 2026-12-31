@@ -1348,6 +1348,40 @@ console.log("\n14. Eau du robinet");
   await ctx.close();
 }
 
+console.log("\n15. Vraie dépense");
+{
+  // Du lundi 2 au lundi 30 novembre 2026 (aujourd'hui, 8 h) : 30 œufs par jour = 2010 kcal, −0,5 kg par semaine ; il manque la pesée du jour.
+  // 2010 + 2 × 7700 / 28 = 2560 kcal ; marge √136 625 = 369,6 ; estimation des mêmes jours 2795,38 (détail dans test-calculs.mjs).
+  const { ctx, page } = await nouveauContexte({ viewport: { width: 375, height: 812 } });
+  await page.clock.install({ time: new Date(2026, 10, 30, 8, 0, 0) });
+  await ctx.addInitScript(() => {
+    if (localStorage.getItem("suivi-nutrition-v1")) return;
+    const jour = (d) => `2026-11-${String(2 + d).padStart(2, "0")}`;
+    const pesees = [85, 84.5, 84, 83.5].map((kg, s) => ({ date: jour(7 * s), kg }));
+    localStorage.setItem("suivi-nutrition-v1", JSON.stringify({ jour: jour(28), journal: [], activite: { sante: 0, exercices: [], creatine: false }, pesees, reglages: { masseGrasse: 15 } }));
+    const jours = Array.from({ length: 28 }, (_, d) => ({ jour: jour(d), motif: "minuit", journal: [{ id: `r${d}`, alimentId: "oeuf", quantite: 30 }], activite: { sante: 0, exercices: [], creatine: false } }));
+    localStorage.setItem("suivi-nutrition-historique", JSON.stringify(jours));
+  });
+  await ouvrir(page);
+  const carte = page.locator("#vraie-depense");
+  await onglet(page, "poids");
+  verif((await lu(carte)).includes("Il faut 4 semaines entre deux pesées, avec tes repas notés. Pèse-toi un matin pour avoir le résultat."), "pesée du jour absente : la carte la demande", await lu(carte));
+  await peser(page, 83);
+  verif((await lu(carte.locator(".gros"))) === "2 560 kcal par jour, à 370 près", "résultat : 2 560 kcal par jour, à 370 près", await lu(carte.locator(".gros")));
+  verif((await carte.locator("dd").allTextContents()).map(net).join() === "2 010 kcal,+550 kcal,2 560 kcal", "détail : 2 010 mangées + 550 prises dans les réserves", (await carte.locator("dd").allTextContents()).join());
+  verif((await lu(carte.locator(".message"))) === "L'appli estime 2 800 kcal en moyenne sur les mêmes jours. L'écart est plus petit que la marge : son estimation tient la route.", "comparaison : l'estimation tient dans la marge", await lu(carte.locator(".message")));
+  verif((await lu(carte)).includes("Du 02/11/26 au 30/11/26, 28 jours notés sur 28. Tendance du poids : −0,5 kg par semaine."), "période, jours notés et tendance du poids");
+  verif(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "pas de débordement à 375 px");
+  await toucher(carte.locator("summary"));
+  verif((await carte.locator(".citation li").count()) === 7 && (await lu(carte)).includes("1 kg de poids compte pour 7 700 kcal"), "« Comment c'est calculé » : la méthode et 7 sources");
+  // « Hier » corrigé à 4 200 kcal actives : moyenne estimée + 4200 / 28 = 150 → 2945,38 ; écart 385 > 370 : l'appli surestime.
+  await onglet(page, "activite");
+  await saisir(page, "a-hier", "4200");
+  await onglet(page, "poids");
+  verif((await lu(carte.locator(".message"))) === "L'appli estime 2 950 kcal en moyenne sur les mêmes jours. Tu dépenses moins : environ 390 kcal de moins par jour. Ou alors, des repas n'ont pas été notés.", "« Hier » corrigé : la comparaison suit", await lu(carte.locator(".message")));
+  await ctx.close();
+}
+
 console.log("\n7g. Stockage indisponible");
 {
   const ctx = await nav.newContext(TELEPHONE);

@@ -405,6 +405,52 @@ export function moyennesSemaine(b, foods) {
   return t;
 }
 
+// ---------- Vraie dépense (repas et balance) ----------
+
+// Dépense moyenne par jour déduite des repas notés et des pesées (valeurs et sources : activite.vraie_depense) :
+// - à chaque pesée, dépense cumulée = kcal mangées depuis la première − kg pris × kcal par kg ; la pente de la droite
+//   des moindres carrés donne la dépense par jour : toutes les pesées comptent, l'eau se lisse ;
+// - période : la plus longue qui finit à la dernière pesée, de jours_min à jours_max, avec assez de jours notés ;
+//   un jour non noté, ou sous kcal_min_jour (sans doute incomplet), compte comme la moyenne des autres ;
+// - marge à 95 % : écart d'eau d'une pesée à l'autre (celui des études, ou le tien s'il est plus grand) et valeur d'un kilo.
+// Rend le résultat, ou { manque: "pesees", date: première date possible } ou { manque: "repas", notes, jours }.
+export function vraieDepense({ etat, historique, foods, activite }) {
+  const v = activite.vraie_depense;
+  const tri = [...etat.pesees].sort((a, b) => a.date.localeCompare(b.date));
+  const fin = tri.at(-1);
+  if (!fin) return { manque: "pesees", date: null };
+  const pesees = tri.filter((p) => p.date >= decalerJour(fin.date, -v.jours_max));
+  const possible = decalerJour(pesees[0].date, v.jours_min);
+  if (possible > fin.date) return { manque: "pesees", date: possible };
+  const jours = [];
+  for (let l = lundiDe(pesees[0].date); l < fin.date; l = decalerJour(l, 7)) jours.push(...bilanSemaine({ lundi: l, aujourdhui: etat.jour, etat, historique, foods, activite }).jours);
+  const moyenne = (liste, f) => liste.reduce((s, x) => s + f(x), 0) / liste.length;
+  const note = (j) => j.etat === "rempli" && j.totaux.energie >= v.kcal_min_jour;
+  let manque;
+  for (const [i, debut] of pesees.entries()) {
+    if (decalerJour(debut.date, v.jours_min) > fin.date) break;
+    const periode = jours.filter((j) => j.date >= debut.date && j.date < fin.date);
+    const notes = periode.filter(note);
+    manque = { manque: "repas", notes: notes.length, jours: periode.length };
+    if (notes.length < v.part_jours_notes * periode.length) continue;
+    const mange = moyenne(notes, (j) => j.totaux.energie);
+    const points = pesees.slice(i).map((p) => {
+      const avant = periode.filter((j) => j.date < p.date);
+      const kcal = avant.reduce((s, j) => s + (note(j) ? j.totaux.energie : mange), 0);
+      return { t: avant.length, kg: p.kg, kcal: kcal - (p.kg - debut.kg) * v.kcal_par_kg };
+    });
+    const t0 = moyenne(points, (p) => p.t), k0 = moyenne(points, (p) => p.kcal);
+    const carres = points.reduce((s, p) => s + (p.t - t0) ** 2, 0);
+    const pente = (cle) => points.reduce((s, p) => s + (p.t - t0) * p[cle], 0) / carres;
+    const depense = pente("kcal"), kgParJour = pente("kg");
+    const ecarts = points.reduce((s, p) => s + (p.kcal - k0 - depense * (p.t - t0)) ** 2, 0);
+    const eau = Math.max(v.pesee_ecart_kg, Math.sqrt(ecarts / Math.max(1, points.length - 2)) / v.kcal_par_kg);
+    const marge = Math.hypot((2 * eau * v.kcal_par_kg) / Math.sqrt(carres), kgParJour * v.kcal_par_kg_ecart);
+    return { du: debut.date, au: fin.date, notes: notes.length, jours: periode.length, mange, depense, marge, kgParSemaine: kgParJour * 7, estimee: moyenne(notes, (j) => j.depense) };
+  }
+  return manque;
+}
+
 // Pesée lisible : « 80,0 kg (lun. 02/11) ».
 export function textePesee(p) {
   const d = jourDate(p.date);

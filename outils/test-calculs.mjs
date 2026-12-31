@@ -301,8 +301,8 @@ console.log("\nBilan de la semaine");
   verif(proche(moy.energie.total, 201) && proche(moy.vitB8.total, 23.4) && !moy.vitB8.incomplet && Object.keys(moy).length === 41, "moyennes par jour : 201 kcal et 23,4 µg de biotine sur 2 jours");
   // Début = dernière pesée au lundi 02/11 ou avant (80) ; fin = première pesée au 09/11 ou après : aucune.
   verif(b.poids.debut.kg === 80 && b.poids.fin === null && b.poids.difference === null, "poids : début 80 kg, fin attendue lundi prochain");
-  verif(C.verdictSemaine(b) === "Déficit de 5 539 kcal sur la semaine (2 jours remplis)", "verdict (jours terminés) : déficit de 5 485 kcal", C.verdictSemaine(b));
-  verif(C.verdictAvecAujourdhui(b) === "Avec aujourd'hui (en cours) : déficit de 8 140 kcal (3 jours)", "verdict avec aujourd'hui : déficit de 8 086 kcal", C.verdictAvecAujourdhui(b));
+  verif(C.verdictSemaine(b) === "Déficit de 5 539 kcal sur la semaine (2 jours remplis)", "verdict (jours terminés) : déficit de 5 539 kcal", C.verdictSemaine(b));
+  verif(C.verdictAvecAujourdhui(b) === "Avec aujourd'hui (en cours) : déficit de 8 140 kcal (3 jours)", "verdict avec aujourd'hui : déficit de 8 140 kcal", C.verdictAvecAujourdhui(b));
   // Semaine précédente : le samedi 31 a un journal mais aucune pesée à cette date ou avant → dépense inconnue, non compté.
   const b0 = C.bilanSemaine({ lundi: "2026-10-26", aujourdhui: "2026-11-05", etat, historique, foods, activite });
   verif(b0.jours[5].etat === "dépense inconnue" && b0.totaux.jours === 0 && b0.totaux.solde === 0, "jour sans pesée : « dépense inconnue », non compté");
@@ -444,6 +444,52 @@ console.log("\nAudit : tailles, cuisson, facteur des acides gras, mélange, alim
   verif(C.teneurTable(parId.oeuf.valeurs.fer, nut("fer")) === "1,72 mg", "valeur Ciqual simple : inchangée");
   verif(C.teneurTable(parId.pain_complet.valeurs.epa, nut("epa")) === "traces (compté 0)" && C.teneurTable(parId.poivrons.valeurs.dha, nut("dha")) === "traces (compté 0)" && C.teneurTable(parId.pain_complet.valeurs.ala, nut("ala")).includes("recette : "), "recette ou moyenne faite de « < seuil » : « traces (compté 0) »");
   verif(parId.jus_orange.notes.includes("−16 %") && parId.jus_orange.poids_source.includes("g ; masse volumique"), "jus d'orange : notes et poids_source corrigés");
+}
+
+console.log("\nVraie dépense (repas et balance)");
+{
+  // 30 œufs par jour = 30 × 67 = 2010 kcal. Du lundi 2 au lundi 30 novembre : 28 jours.
+  const jour = (n) => C.decalerJour("2026-11-02", n);
+  const repas = (jours, n = () => 30) => jours.map((d) => ({ jour: jour(d), motif: "minuit", journal: [{ id: `r${d}`, alimentId: "oeuf", quantite: n(d) }], activite: { sante: 0, exercices: [] } }));
+  const suite = (a, b) => Array.from({ length: b - a }, (_, i) => a + i);
+  const calc = (kilos, historique, aujourdhui = 28, journal = []) =>
+    C.vraieDepense({ etat: { jour: jour(aujourdhui), journal, activite: C.activiteVide(), pesees: kilos.map(([d, kg]) => ({ date: jour(d), kg })), reglages: { masseGrasse: 15 } }, historique, foods, activite });
+  const LUNDIS = [[0, 85], [7, 84.5], [14, 84], [21, 83.5], [28, 83]];
+  // 2 kg perdus en 28 jours : 2 × 7700 / 28 = 550 kcal par jour ; 2010 + 550 = 2560. Le repas d'aujourd'hui ne compte pas.
+  // Marge : pesées à 0, 7, 14, 21, 28 jours, somme des carrés autour de 14 = 490 ; (2 × 0,5 × 7700)² / 490 = 121 000 ;
+  // valeur d'un kilo : 2/28 × 1750 = 125 ; √(121 000 + 125²) = √136 625.
+  // Estimation des mêmes jours : poids moyen (85 + 84,5 + 84 + 83,5) / 4 = 84,25 ; (370 + 21,6 × 0,85 × 84,25) × 35/24 = 2795,3770833.
+  const r = calc(LUNDIS, repas(suite(0, 28)), 28, [{ id: "x", alimentId: "oeuf", quantite: 100 }]);
+  verif(proche(r.depense, 2560) && proche(r.mange, 2010) && proche(r.kgParSemaine, -0.5) && r.du === "2026-11-02" && r.au === "2026-11-30" && r.notes === 28 && r.jours === 28, "−0,5 kg par semaine en mangeant 2010 : 2560 kcal par jour", JSON.stringify(r));
+  verif(proche(r.marge, Math.sqrt(136625)) && proche(r.estimee, 2795.377083333333), "marge ± 370 ; estimation des mêmes jours 2795", JSON.stringify(r));
+  // Pesée du milieu avec 1 kg d'eau en trop : même dépense, marge plus large (écart √(2/3) kg ; 4 × 2/3 × 7700² / 392 = 403 333,33).
+  const eau = calc([[0, 85], [14, 85], [28, 83]], repas(suite(0, 28)));
+  verif(proche(eau.depense, 2560) && proche(eau.marge, Math.sqrt(1210000 / 3 + 15625)), "1 kg d'eau au milieu : dépense inchangée, marge plus large (± 647)", JSON.stringify(eau));
+  // Repas qui changent : 14 jours à 2010 puis 14 à 2680, dépense 2780 : −770 puis −100 kcal par jour, soit −0,1 puis −0,012987 kg.
+  const k = (d) => 85 - (d <= 14 ? d * 770 : 14 * 770 + (d - 14) * 100) / 7700;
+  const change = calc([0, 7, 14, 21, 28].map((d) => [d, k(d)]), repas(suite(0, 28), (d) => (d < 14 ? 30 : 40)));
+  verif(proche(change.depense, 2780, 1e-8), "repas plus gros à mi-parcours : 2780 kcal retrouvées", String(change.depense));
+  // Prise de poids : +1 kg en 28 jours = 275 kcal mises en réserve ; 2010 − 275 = 1735.
+  verif(proche(calc([[0, 80], [28, 81]], repas(suite(0, 28))).depense, 1735), "prise de poids : 1735 kcal, sous ce qui est mangé");
+  // Pesées un autre jour que le lundi (mercredi 4 novembre → jeudi 3 décembre, 29 jours) : 2010 + 2 × 7700 / 29.
+  const autre = calc([[2, 85], [31, 83]], repas(suite(0, 31)), 31);
+  verif(autre.jours === 29 && proche(autre.depense, 2010 + 15400 / 29), "pesées hors du lundi : 29 jours comptés");
+  // Jours non notés : 3 sur 28, comptés comme la moyenne ; 6 sur 28 (22 notés, il en faut 22,4) : pas de résultat.
+  const trous = calc(LUNDIS, repas(suite(0, 28).filter((d) => ![3, 10, 20].includes(d))));
+  verif(proche(trous.depense, 2560) && trous.notes === 25, "3 jours non notés : même résultat, 25 jours notés sur 28");
+  const resto = calc(LUNDIS, repas(suite(0, 28), (d) => (d === 5 ? 11 : d === 12 ? 12 : 30)));
+  // 11 œufs = 737 kcal, sous 800 : écarté. 12 œufs = 804 kcal : gardé, moyenne (26 × 2010 + 804) / 27 = 1965,3333.
+  verif(resto.notes === 27 && proche(resto.mange, 53064 / 27), "jour sous 800 kcal : compté comme non noté", JSON.stringify(resto));
+  const vides = calc(LUNDIS, repas(suite(0, 22)));
+  verif(vides.manque === "repas" && vides.notes === 22 && vides.jours === 28, "6 jours non notés sur 28 : pas de résultat", JSON.stringify(vides));
+  // 10 semaines de pesées : 8 au plus. Sans repas notés des jours 14 à 34, la période se raccourcit à 6 semaines (35 jours sur 42).
+  const dix = suite(0, 11).map((s) => [7 * s, 85 - s / 2]);
+  verif(calc(dix, repas(suite(0, 70)), 70).du === jour(14), "période : les 8 dernières semaines");
+  const court = calc(dix, repas(suite(0, 70).filter((d) => d < 14 || d > 34)), 70);
+  verif(court.du === jour(28) && court.notes === 35 && court.jours === 42 && proche(court.depense, 2560), "début mal noté : période raccourcie, même résultat", JSON.stringify(court));
+  // Pas assez de recul : la première date possible.
+  verif(calc([], []).date === null && calc([], []).manque === "pesees", "aucune pesée : pas de date");
+  verif(calc([[0, 85], [21, 83.5]], repas(suite(0, 28))).date === "2026-11-30" && calc([[0, 85], [70, 83]], [], 70).date === jour(98), "moins de 4 semaines ou longue pause : date du résultat");
 }
 
 console.log("\nverifier détecte les erreurs de foods.json");

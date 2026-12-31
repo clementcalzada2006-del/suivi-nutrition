@@ -231,6 +231,7 @@ function surSaisie(input) {
   rendreBilan(ctx);
   $("#a-depense-carte").innerHTML = htmlDepense(ctx.dep);
   $("#avis-sante").hidden = !santeElevee(ctx.dep);
+  $("#vraie-depense").innerHTML = htmlVraieDepense();
   return true;
 }
 
@@ -881,9 +882,10 @@ function htmlDepense(dep) {
 
 // ---------- Poids ----------
 
+const signe = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±") + C.formater(Math.abs(x), "g");
+
 function rendrePoids() {
   const tab = C.tableauPesees(etat.pesees);
-  const signe = (x) => (x > 0 ? "+" : x < 0 ? "−" : "±") + C.formater(Math.abs(x), "g");
   const lignes = [...tab]
     .reverse()
     .map((p) => `<tr data-date="${p.date}"><td>${dateCourte(p.date)}</td><td><b>${C.formater(p.kg, "g")}</b></td><td>${p.variation === null ? "—" : signe(p.variation)}</td>
@@ -896,6 +898,7 @@ function rendrePoids() {
     </section>
     <section class="carte"><h2>Courbe</h2>${courbe(tab)}
       <p class="aide">La créatine peut faire prendre un peu de poids en eau, surtout au début : regarde la tendance sur plusieurs semaines.</p></section>
+    <section class="carte" id="vraie-depense">${htmlVraieDepense()}</section>
     <section class="carte"><h2>Toutes les pesées</h2>
       ${tab.length ? `<div class="table-defil"><table class="pesees"><thead><tr><th>Date</th><th>kg</th><th>Variation</th><th><span class="visuellement-cache">Supprimer</span></th></tr></thead><tbody>${lignes}</tbody></table></div>` : '<p class="vide">Aucune pesée pour l\'instant.</p>'}
     </section>
@@ -903,6 +906,40 @@ function rendrePoids() {
       <div class="reglage"><span class="reglage-nom">Pour le calcul de la dépense</span><span class="reglage-val" id="p-mg" data-valeur="${etat.reglages.masseGrasse}">${C.formater(etat.reglages.masseGrasse, "g")} %</span></div>
       <div class="rangee2"><button class="btn" data-act="mg" data-d="-0.5">−0,5 %</button><button class="btn" data-act="mg" data-d="0.5">+0,5 %</button></div>
     </section>`;
+}
+
+// Carte « Ta vraie dépense » : déduite des repas et de la balance, puis comparée à l'estimation de l'appli.
+function htmlVraieDepense() {
+  const r = C.vraieDepense({ etat, historique, foods, activite });
+  const v = activite.vraie_depense;
+  const dix = (x) => Math.round(x / 10) * 10; // la marge dépasse 100 kcal : les unités n'auraient pas de sens
+  const kcal = (x) => `${C.formater(Math.abs(x), "kcal")} kcal`;
+  let corps;
+  if (r.manque === "repas") {
+    corps = `<p class="vide">${esc(`Il manque des repas notés : ${r.notes} jours sur ${r.jours} avant ta dernière pesée. Il en faut au moins ${Math.ceil(v.part_jours_notes * r.jours)}.`)}</p>`;
+  } else if (r.manque) {
+    const suite = !r.date ? "Enregistre ton poids pour commencer." : r.date > etat.jour ? `Résultat possible à ta pesée du ${dateCourte(r.date)}.` : "Pèse-toi un matin pour avoir le résultat.";
+    corps = `<p class="vide">${esc(`Il faut 4 semaines entre deux pesées, avec tes repas notés. ${suite}`)}</p>`;
+  } else {
+    const total = dix(r.depense), mange = dix(r.mange), reserves = total - mange, estimee = dix(r.estimee);
+    const ecart = r.depense - r.estimee;
+    const verdict = Math.abs(ecart) <= r.marge
+      ? "L'écart est plus petit que la marge : son estimation tient la route."
+      : ecart > 0
+        ? `Tu dépenses plus : environ ${kcal(total - estimee)} de plus par jour. Vérifie d'abord que les calories de l'app Santé sont bien recopiées.`
+        : `Tu dépenses moins : environ ${kcal(total - estimee)} de moins par jour. Ou alors, des repas n'ont pas été notés.`;
+    corps = `<p class="gros">${esc(`${kcal(total)} par jour, à ${C.formater(dix(r.marge), "kcal")} près`)}</p>
+      <dl class="detail-dep">
+        <dt>Mangé par jour</dt><dd>${kcal(mange)}</dd>
+        <dt>${reserves < 0 ? "Mis en réserve" : "Pris dans tes réserves"}</dt><dd>${reserves < 0 ? "−" : "+"}${kcal(reserves)}</dd>
+        <dt>Vraie dépense</dt><dd><b>${kcal(total)}</b></dd></dl>
+      <p class="message">${esc(`L'appli estime ${kcal(estimee)} en moyenne sur les mêmes jours. ${verdict}`)}</p>
+      <p class="aide">${esc(`Du ${dateCourte(r.du)} au ${dateCourte(r.au)}, ${r.notes} jours notés sur ${r.jours}. Tendance du poids : ${signe(C.arrondi1(r.kgParSemaine))} kg par semaine.`)}</p>`;
+  }
+  return `<h2>Ta vraie dépense</h2>${corps}
+    <details data-garde="vraie-dep"><summary>Comment c'est calculé</summary>
+      ${v.explication.map((x) => `<p class="aide">${esc(x)}</p>`).join("")}
+      <ul class="citation">${v.sources.map((s) => `<li>${esc(s)}</li>`).join("")}</ul></details>`;
 }
 
 // Courbe SVG faite main : les pesées (une par semaine), points reliés.

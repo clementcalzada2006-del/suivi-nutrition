@@ -47,6 +47,31 @@
       "Règlement (UE) n° 432/2012, allégations de santé autorisées : créatine, 3 g par jour (https://www.legislation.gov.uk/eur/2012/432/annex)."
     ]
   },
+  "vraie_depense": {
+    "jours_max": 56,
+    "jours_min": 28,
+    "part_jours_notes": 0.8,
+    "kcal_min_jour": 800,
+    "kcal_par_kg": 7700,
+    "kcal_par_kg_ecart": 1750,
+    "pesee_ecart_kg": 0.5,
+    "explication": [
+      "Ta vraie dépense, c'est ce que tu manges plus ce que ton corps prend dans ses réserves. Tes repas donnent le premier chiffre, ta balance donne le second.",
+      "1 kg de poids compte pour 7 700 kcal. Sans musculation, un kilo perdu vaut environ 5 900 kcal, car du muscle et de l'eau partent avec le gras. Avec la musculation, presque tout est du gras : environ 9 400 kcal. 7 700 est au milieu, et l'écart est dans la marge.",
+      "L'eau fait bouger ton poids d'environ 0,5 kg d'un jour à l'autre. Il faut donc au moins 4 semaines, et toutes tes pesées comptent, pas seulement la première et la dernière. La marge se resserre avec le temps, et si tu te pèses plus souvent.",
+      "Ce qui fausse le résultat : un repas ou de l'huile pas notés (la dépense sort trop basse), les premières semaines d'une sèche, où l'eau part vite (trop haute), le début de la créatine et les fêtes (trop basse).",
+      "Un jour non noté, ou sous 800 kcal (sans doute incomplet), compte comme la moyenne des autres. L'appli ne change pas son estimation toute seule : ce chiffre sert à la vérifier."
+    ],
+    "sources": [
+      "Valeur d'un kilo : Hall KD. What is the required energy deficit per unit weight loss? Int J Obes 2008;32(3):573-576. Gras 39,5 MJ/kg ; 24,7 MJ/kg pour 15 kg perdus en partant de 20 kg de gras ; règle courante 32,2 MJ/kg, soit 7 700 kcal (https://pmc.ncbi.nlm.nih.gov/articles/PMC2376744/).",
+      "Sèche avec musculation, maigre gardé ou en hausse : Longland TM et al. Am J Clin Nutr 2016;103(3):738-746 (https://pubmed.ncbi.nlm.nih.gov/26817506/) ; Garthe I et al. Int J Sport Nutr Exerc Metab 2011;21(2):97-104 (https://pubmed.ncbi.nlm.nih.gov/21558571/).",
+      "Calcul par une droite sur les pesées, 28 jours au moins : Hall KD, Chow CC. Am J Clin Nutr 2011;94(1):66-74 (https://pmc.ncbi.nlm.nih.gov/articles/PMC3127505/).",
+      "Poids d'un jour à l'autre, 0,51 kg chez 65 hommes actifs : Cheuvront SN et al. Int J Sport Nutr Exerc Metab 2004;14(5):532-540 (https://pubmed.ncbi.nlm.nih.gov/15673099/).",
+      "Début d'une sèche, 4 900 kcal par kilo perdu après 4 semaines et 6 000 après 6 : Heymsfield SB et al. Metabolism 2012;61(7):937-943 (https://pmc.ncbi.nlm.nih.gov/articles/PMC3810417/).",
+      "Fêtes de fin d'année, + 0,65 % sur la balance : Maher C et al. JAMA Netw Open 2023;6(7):e2326038 (https://pmc.ncbi.nlm.nih.gov/articles/PMC10375309/).",
+      "Moins de 800 kcal par jour, apport jugé invraisemblable chez un homme : Banna JC et al. Front Nutr 2017;4:45 (https://pmc.ncbi.nlm.nih.gov/articles/PMC5622407/)."
+    ]
+  },
   "groupes_exercices": [
     { "id": "pecs", "nom": "Pecs", "icone": "💪" },
     { "id": "dos", "nom": "Dos", "icone": "🏋️" },
