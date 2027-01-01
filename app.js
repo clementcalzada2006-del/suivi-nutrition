@@ -222,10 +222,10 @@ function surSaisie(input) {
     ui.poids = r.valeur;
     return true;
   }
-  const veille = cle === "hier" && hier(); // lue avant le changement de jour éventuel
-  verifierJour();
-  (veille || etat).activite.sante = r.valeur;
+  // La valeur va à la journée affichée, même si minuit vient de passer ; le changement de jour se fait après.
+  (cle === "hier" ? hier() : etat).activite.sante = r.valeur;
   sauver();
+  verifierJour();
   const ctx = contexte();
   rendreEntete(ctx);
   rendreBilan(ctx);
@@ -792,11 +792,14 @@ function ouvrirExplication(cle) {
 // Nom de la ligne « activité » de la dépense ; une journée notée en km, avant le champ Santé, garde « Marche ».
 const nomActive = (a) => (!a.sante && a.km ? `Marche (${C.formater(a.km, "g")} km)` : "App Santé");
 
+// Journée sédentaire affichée : elle prend l'écart d'arrondi (1 kcal), pour que l'addition des lignes tombe juste à l'écran.
+const sedentaireAffiche = (dep) => C.formater(Math.round(dep.total) - Math.round(dep.active) - Math.round(dep.salle), "kcal");
+
 function blocEnergie(t, dep, poids) {
   const s = activite.sources;
   const detail = dep
     ? `<dl class="detail-dep">
-        <dt>Journée sédentaire</dt><dd>${C.formater(dep.sedentaire, "kcal")} kcal</dd>
+        <dt>Journée sédentaire</dt><dd>${sedentaireAffiche(dep)} kcal</dd>
         <dt>${nomActive(etat.activite)}</dt><dd>${C.formater(dep.active, "kcal")} kcal</dd>
         <dt>Salle${dep.minutesSalle ? ` (${C.formater(dep.minutesSalle, "kcal")} min)` : ""}</dt><dd>${C.formater(dep.salle, "kcal")} kcal</dd>
         <dt>Dépense estimée</dt><dd><b>${C.formater(dep.total, "kcal")} kcal</b></dd></dl>`
@@ -807,7 +810,7 @@ function blocEnergie(t, dep, poids) {
     ${detail}
     <details data-garde="sources-dep"><summary>Comment c'est calculé</summary>
     <p class="aide">Poids utilisé : ${poids ? `${C.formater(poids, "g")} kg` : "—"}, masse grasse ${C.formater(etat.reglages.masseGrasse, "g")} %. ${esc(activite.explication)}</p>
-    <p class="aide">${esc(`Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")}) ; app Santé (énergie active) ; études en laboratoire (salle, ${C.formaterNombre(activite.salle.kcal_par_kg_et_par_serie)} kcal par kg et par série).`)}</p>
+    <p class="aide">${esc(`Sources : Cunningham 1991 (repos) ; FAO/OMS/UNU 2004 (journée sédentaire, facteur ${C.formaterNombre(activite.facteur_journee_sedentaire.valeur)}) ; app Santé (énergie active) ; études en laboratoire (salle, ${C.formaterNombre(activite.salle.kcal_par_kg_et_par_serie)} kcal par kg et par série).`)}</p>
     <ul class="citation">${Object.values(s).map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <p class="aide">${esc(activite.salle.note)}</p></details>
   </section>`;
@@ -819,28 +822,31 @@ function rendreActivite({ dep, poids }) {
   const a = etat.activite;
   const veille = hier();
   const creatine = C.joursCreatine(etat, historique);
-  // Salle : tous les exercices, groupés par muscle ; chaque bouton se coche et se décoche.
-  const coches = new Set(a.exercices || []);
+  // Salle : tous les exercices, groupés par muscle ; un exercice coché montre le choix de 1 à 4 séries.
+  const salle = C.salleDuJour(activite, a);
+  const faites = Object.fromEntries(salle.exercices.map((e) => [e.id, e.series]));
   const groupes = activite.groupes_exercices
     .map((g) => {
       const boutons = activite.exercices
         .filter((e) => e.groupe === g.id)
         .map((e) => {
-          const ok = coches.has(e.id);
-          return `<button class="exercice${ok ? " coche" : ""}" data-act="exercice" data-id="${e.id}" aria-pressed="${ok}">
-            <span class="case-boite" aria-hidden="true">${COCHE}</span><span class="exercice-nom">${esc(e.nom)}</span><span class="exercice-series">${e.series} séries</span></button>`;
+          const ok = e.id in faites;
+          const n = faites[e.id] ?? e.series;
+          const choix = [1, 2, 3, 4].map((x) => `<button data-act="series" data-id="${e.id}" data-n="${x}" aria-pressed="${x === n}">${x}</button>`).join("");
+          return `<div class="exercice${ok ? " coche" : ""}" data-id="${e.id}"><button class="exercice-tete" data-act="exercice" data-id="${e.id}" aria-pressed="${ok}">
+            <span class="case-boite" aria-hidden="true">${COCHE}</span><span class="exercice-nom">${esc(e.nom)}</span><span class="exercice-series">${C.nbSeries(n)}</span></button>
+            <div class="exercice-choix"${ok ? "" : " hidden"}><div class="segment segment-s" style="--i: ${n - 1}" role="group" aria-label="Nombre de séries : ${esc(e.nom)}">${choix}</div></div></div>`;
         })
         .join("");
       return `<div class="groupe-exercices"><h3><span aria-hidden="true">${g.icone}</span> ${esc(g.nom)}</h3>${boutons}</div>`;
     })
     .join("");
-  const salle = C.salleDuJour(activite, a);
   const kcalSalle = C.kcalSalle(activite, salle.series, poids);
   const nbEx = salle.exercices.length;
   const totalSalle = `<p class="salle-total" id="salle-total" data-series="${salle.series}" data-kcal="${kcalSalle ?? ""}">${
     salle.series
-      ? `<b>${nbEx} exercice${nbEx > 1 ? "s" : ""}${salle.ancienne ? ` + ${esc(salle.ancienne.nom)} (ancien module)` : ""}</b> · ${salle.series} séries · ~${C.formater(salle.minutes, "kcal")} min · ${kcalSalle === null ? "— kcal" : `+${C.formater(kcalSalle, "kcal")} kcal`}`
-      : "Touche les exercices faits aujourd'hui."
+      ? `<b>${nbEx} exercice${nbEx > 1 ? "s" : ""}${salle.ancienne ? ` + ${esc(salle.ancienne.nom)} (ancien module)` : ""}</b> · ${C.nbSeries(salle.series)} · ~${C.formater(salle.minutes, "kcal")} min · ${kcalSalle === null ? "— kcal" : `+${C.formater(kcalSalle, "kcal")} kcal`}`
+      : "Touche les exercices faits aujourd'hui, puis le nombre de séries."
   }</p>`;
   $("#vue-activite").innerHTML = `
     <h2 class="titre">Activité</h2>
@@ -873,7 +879,7 @@ function rendreActivite({ dep, poids }) {
 function htmlDepense(dep) {
   return `<h2>Dépense du jour</h2>
       ${dep ? `<dl class="detail-dep" id="a-depense" data-total="${dep.total}">
-        <dt>Journée sédentaire (repos ${C.formater(dep.repos, "kcal")} × ${C.formater(activite.facteur_journee_sedentaire.valeur, "mg")})</dt><dd>${C.formater(dep.sedentaire, "kcal")} kcal</dd>
+        <dt>Journée sédentaire (repos ${C.formater(dep.repos, "kcal")} ×\u00a0${C.formaterNombre(activite.facteur_journee_sedentaire.valeur)})</dt><dd>${sedentaireAffiche(dep)} kcal</dd>
         <dt>${nomActive(etat.activite)}</dt><dd>${C.formater(dep.active, "kcal")} kcal</dd>
         <dt>Salle</dt><dd>${C.formater(dep.salle, "kcal")} kcal</dd>
         <dt>Total</dt><dd><b>${C.formater(dep.total, "kcal")} kcal</b></dd></dl>`
@@ -1179,17 +1185,34 @@ const ACTIONS = {
     b.nextElementSibling.hidden = !ui.manquantsOuverts.has(c);
   },
   exercice: (b) => {
+    const { id } = b.dataset;
     const ex = new Set(etat.activite.exercices || []);
-    ex.has(b.dataset.id) ? ex.delete(b.dataset.id) : ex.add(b.dataset.id);
+    ex.has(id) ? ex.delete(id) : ex.add(id);
     // Garder l'ordre de la liste des exercices.
-    etat.activite.exercices = activite.exercices.map((e) => e.id).filter((id) => ex.has(id));
+    etat.activite.exercices = activite.exercices.map((e) => e.id).filter((x) => ex.has(x));
+    // Nombre habituel au départ, écrit dans la journée : changer la liste plus tard ne changera pas les jours passés.
+    etat.activite.series = { ...etat.activite.series, [id]: activite.exercices.find((e) => e.id === id).series };
     sauver();
     rafraichir();
+    const ligne = $(`.exercice[data-id="${id}"]`);
     const inverser = (el) => el.classList.toggle("coche");
-    rejouer($(`.exercice[data-id="${b.dataset.id}"]`), inverser, inverser);
+    rejouer(ligne, inverser, inverser);
+    const choix = ligne.querySelector(".exercice-choix");
+    choix.hidden = ex.has(id);
+    deplier(choix, ex.has(id));
+  },
+  series: (b) => {
+    const { id, n } = b.dataset;
+    const avant = C.salleDuJour(activite, etat.activite).exercices.find((e) => e.id === id)?.series;
+    if (!avant) return; // touché pendant que le choix se referme
+    etat.activite.series = { ...etat.activite.series, [id]: Number(n) };
+    sauver();
+    rafraichir();
+    rejouer($(`.exercice[data-id="${id}"] .segment`), (s) => s.style.setProperty("--i", avant - 1), (s) => s.style.setProperty("--i", n - 1));
   },
   "tout-decocher": () => {
     etat.activite.exercices = [];
+    etat.activite.series = {};
     sauver();
     rafraichir();
   },
@@ -1233,8 +1256,9 @@ const ACTIONS = {
 function surClic(ev) {
   const b = ev.target.closest("[data-act]");
   if (!b || !ACTIONS[b.dataset.act]) return;
-  // Chaque geste commence par vérifier la date : un ajout après minuit va dans la bonne journée.
-  if (!["annuler", "fermer", "onglet", "categorie", "chercher", "aliment", "fiche", "manquants", "explication", "mode-q", "taille"].includes(b.dataset.act)) verifierJour();
+  // Chaque geste commence par vérifier la date : un ajout après minuit va dans la bonne journée. Sauf ceux qui ne notent
+  // rien de nouveau ; le nombre de séries, lui, corrige la journée affichée.
+  if (!["series", "annuler", "fermer", "onglet", "categorie", "chercher", "aliment", "fiche", "manquants", "explication", "mode-q", "taille"].includes(b.dataset.act)) verifierJour();
   ACTIONS[b.dataset.act](b);
 }
 

@@ -4,6 +4,7 @@
 //   7. dépense, app Santé, affichage 375 px, thème sombre, hors ligne, zoom, réseau, console, stockage indisponible
 //   9. semaine : soldes, repères santé, moyennes, export   10. explications
 //   13. recherche et gestes : tenir pour effacer, tirer la feuille, lire la courbe, « Réduire les animations »
+//   16. salle : choix de 1 à 4 séries, minuit, semaine à cheval sur deux années
 // Lancer : node outils/test-navigateur.mjs   (captures d'écran dans outils/captures/)
 //
 // Accès de test : les totaux à pleine précision sont lus dans les attributs data-total de l'interface
@@ -627,7 +628,7 @@ console.log("\n7f. Unités d'affichage, teneurs brutes, textes visibles");
   const refEpa = await epa.locator(".nut-ref").textContent();
   verif(refEpa.includes("250 mg") && !refEpa.includes(" g"), "EPA : référence « 250 mg »", refEpa);
   verif((await page.locator('#vue-bilan .ligne-nut[data-cle="arachidonique"] .nut-val').textContent()).trim() === "100 mg", "arachidonique : 0,1 g affiché 100 mg");
-  verif((await page.locator("#vue-bilan .energie").textContent()).includes("facteur 1,46") && (await lu(page.locator("#vue-bilan .energie"))).includes("salle, 0,12 kcal par kg et par série"), "sources de la dépense au format français (facteur 1,46 ; salle 0,12)");
+  verif((await page.locator("#vue-bilan .energie").textContent()).includes("facteur 1,4583") && (await lu(page.locator("#vue-bilan .energie"))).includes("salle, 0,12 kcal par kg et par série"), "sources de la dépense au format français (facteur 1,4583 ; salle 0,12)");
   // Eau : 2 œufs = 100 g à 75,9 % d'eau → 0,08 L sur 2,5 L.
   const eau = page.locator('#vue-bilan .ligne-nut[data-cle="eau"]');
   const vEau = FOODS.aliments.find((a) => a.id === "oeuf").valeurs.eau.v;
@@ -1379,6 +1380,65 @@ console.log("\n15. Vraie dépense");
   await saisir(page, "a-hier", "4200");
   await onglet(page, "poids");
   verif((await lu(carte.locator(".message"))) === "L'appli estime 2 950 kcal en moyenne sur les mêmes jours. Tu dépenses moins : environ 390 kcal de moins par jour. Ou alors, des repas n'ont pas été notés.", "« Hier » corrigé : la comparaison suit", await lu(carte.locator(".message")));
+  await ctx.close();
+}
+
+console.log("\n16. Salle : choix de 1 à 4 séries");
+{
+  // 80 kg, 15 % : journée sédentaire 2681,5833 kcal ; 9,6 kcal par série ; 5 min par série. 2 œufs = 134 kcal.
+  const SEDENTAIRE = 2681.5833333333333;
+  const { ctx, page } = await nouveauContexte();
+  await page.clock.install({ time: new Date(2027, 0, 1, 18, 0, 0) }); // vendredi
+  await ouvrir(page);
+  await ajouter(page, "oeuf", 2);
+  await peser(page, 80);
+  await onglet(page, "activite");
+  const dep = async () => Number(await page.locator("#a-depense").getAttribute("data-total"));
+  const total = () => lu(page.locator("#salle-total"));
+  const cocher = async (id) => {
+    await toucher(page.locator(`[data-act="exercice"][data-id="${id}"]`));
+    // Le choix s'ouvre ou se ferme en glissant : on attend la fin du mouvement.
+    await page.locator(`.exercice[data-id="${id}"] .exercice-choix`).evaluate((z) => Promise.all(z.getAnimations().map((a) => a.finished)));
+  };
+  const choisir = (id, x) => toucher(page.locator(`[data-act="series"][data-id="${id}"][data-n="${x}"]`));
+  const choisies = () => page.locator('.exercice-choix:visible [data-act="series"][aria-pressed="true"]').evaluateAll((b) => b.map((x) => `${x.dataset.id} ${x.dataset.n}`).join());
+  verif((await page.locator(".exercice-choix:visible").count()) === 0 && (await lu(page.locator('.exercice[data-id="developpe_couche"]'))).includes("2 séries"), "exercice non coché : nombre habituel affiché, pas de choix");
+  await cocher("developpe_couche");
+  const boutons = page.locator('.exercice[data-id="developpe_couche"] [data-act="series"]');
+  verif((await boutons.allTextContents()).join() === "1,2,3,4" && (await choisies()) === "developpe_couche 2", "exercice coché : choix 1, 2, 3, 4, le nombre habituel (2) déjà pris", await choisies());
+  await choisir("developpe_couche", 1);
+  verif((await total()) === "1 exercice · 1 série · ~5 min · +10 kcal" && proche(await dep(), SEDENTAIRE + 9.6), "1 série : + 9,6 kcal, singulier", await total());
+  // Arrondies une à une, les lignes feraient 2 682 + 0 + 10 = 2 692 pour un total de 2 691 : l'écart va dans la première.
+  const lignes = async (bloc) => (await page.locator(`${bloc} dd`).allTextContents()).map(net).join("|");
+  verif((await lignes("#a-depense")) === "2 681 kcal|0 kcal|10 kcal|2 691 kcal" && (await lignes("#vue-bilan .energie")) === (await lignes("#a-depense")), "carte de la dépense : l'addition affichée tombe juste (Activité et Bilan)", await lignes("#a-depense"));
+  await choisir("developpe_couche", 4);
+  await cocher("pec_fly");
+  await choisir("pec_fly", 1);
+  verif((await total()) === "2 exercices · 5 séries · ~25 min · +48 kcal" && proche(await dep(), SEDENTAIRE + 48) && (await lu(page.locator("#e-depense"))) === "/ 2 730 estimées", "4 + 1 séries : + 48 kcal, l'en-tête suit", await total());
+  const tailles = await page.locator(".exercice-choix:visible button").evaluateAll((b) => b.map((x) => Math.min(x.offsetWidth, x.offsetHeight)));
+  verif(tailles.length === 8 && Math.min(...tailles) >= 48, "choix des séries : cibles d'au moins 48 px", tailles.join());
+  verif(JSON.stringify((await etatStocke(page)).activite.series) === '{"developpe_couche":4,"pec_fly":1}', "séries enregistrées avec la journée");
+  await page.reload();
+  await page.locator(".aliment").first().waitFor({ state: "attached" });
+  await onglet(page, "activite");
+  verif((await choisies()) === "developpe_couche 4,pec_fly 1" && proche(await dep(), SEDENTAIRE + 48), "après rechargement : mêmes séries, même dépense");
+  await cocher("pec_fly");
+  verif(proche(await dep(), SEDENTAIRE + 38.4), "décoché : ses séries ne comptent plus");
+  await cocher("pec_fly");
+  verif((await choisies()) === "developpe_couche 4,pec_fly 3" && proche(await dep(), SEDENTAIRE + 67.2), "recoché : de nouveau le nombre habituel (3)", await choisies());
+
+  // Minuit vient de passer, l'appli montre encore la veille : ce qu'on y corrige reste à la veille.
+  await page.clock.setSystemTime(new Date(2027, 0, 2, 0, 0, 10));
+  await choisir("developpe_couche", 3);
+  await saisir(page, "a-sante", "655");
+  const veille = (await histoStocke(page)).at(-1);
+  verif(veille.jour === "2027-01-01" && veille.activite.sante === 655 && JSON.stringify(veille.activite.series) === '{"developpe_couche":3,"pec_fly":3}', "juste après minuit : séries et calories tapées vont à la journée affichée", JSON.stringify(veille.activite));
+  const e = await etatStocke(page);
+  verif(e.jour === "2027-01-02" && e.activite.sante === 0 && (await page.locator("#a-sante").inputValue()) === "0" && (await page.locator("#a-hier").inputValue()) === "655" && (await page.locator(".exercice.coche").count()) === 0, "puis la nouvelle journée s'ouvre, vide, avec « Hier » à 655");
+  // 1er janvier : 134 − (2681,5833 + 655 + 6 séries × 9,6 = 57,6) = −3260,1833.
+  await onglet(page, "bilan");
+  await toucher(page.locator('[data-act="bilan-vue"][data-vue="semaine"]'));
+  verif((await page.locator(".semaine-titre").textContent()) === "Du 28 décembre au 3 janvier" && proche(Number(await page.locator('.sj[data-date="2027-01-01"]').getAttribute("data-solde")), -3260.1833333333334), "semaine à cheval sur deux années : solde du 1er janvier avec les séries choisies");
   await ctx.close();
 }
 

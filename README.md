@@ -82,16 +82,17 @@ Ranger la photo dans `sources/etiquettes/`. `remplir` ne touche jamais une valeu
 Une appli web ne peut pas lire l'app Santé : le chiffre se recopie à la main, onglet Activité.
 
 - Le bon chiffre est **Énergie active** (l'anneau Bouger de l'app Forme). Il ne contient pas l'énergie au repos, que l'appli compte déjà, et il tient compte des pas, de la distance et des étages montés. Un avertissement s'affiche si le chiffre dépasse la dépense de repos : c'est sans doute l'autre ligne.
-- Il est complet le soir. Le champ « Hier » permet de corriger la veille.
+- Il est complet le soir. Le champ « Hier » permet de corriger la veille. Tapé juste après minuit, il va à la journée encore à l'écran.
 - Sans montre, l'iPhone ne voit pas la salle : elle se coche à part. Avec une Apple Watch, les séances seraient comptées deux fois, il faudrait revoir le calcul.
 - Les journées notées en kilomètres avant le 31/12/2026 restent comptées avec l'ancienne formule (marche à 5 km/h, 3,8 MET).
 
 ## Salle
 
-Onglet Activité, carte **Salle** : tous les exercices, groupés par muscle (Pecs, Dos, Épaules, Jambes), chacun avec son nombre de séries (`exercices` dans `donnees/activite.json`). Toucher un exercice le coche, retoucher le décoche ; « Tout décocher » efface la journée. Le total affiche le nombre d'exercices, de séries, la durée estimée et les kcal ajoutées.
+Onglet Activité, carte **Salle** : tous les exercices, groupés par muscle (Pecs, Dos, Épaules, Jambes). Toucher un exercice le coche et ouvre le choix du nombre de séries, de 1 à 4 ; le nombre habituel (`exercices` dans `donnees/activite.json`) est déjà pris. Retoucher le nom décoche ; « Tout décocher » efface la journée. Le total affiche le nombre d'exercices, de séries, la durée estimée et les kcal ajoutées.
 
 - Toutes les séries vont à l'échec. Dépense ajoutée = séries × 0,12 kcal × poids (`kcal_par_kg_et_par_serie`), soit 10 kcal par série à 85 kg. La valeur est le milieu des mesures faites en laboratoire (études dans `sources`) : elle comprend l'effort, la récupération entre les séries et la dépense qui continue après la séance. Une hausse le lendemain n'est pas comptée, les études se contredisent.
 - Durée affichée = séries × (1 + 4) min : une hypothèse, sans effet sur les calories.
+- Le nombre choisi est gardé avec la journée (`activite.series`). Une journée enregistrée avant le 01/01/2027 n'en a pas : elle compte le nombre habituel.
 - Ajouter un exercice : une entrée `{ "id", "nom", "groupe", "series" }` dans `exercices`, puis `npm test` et changer `VERSION`.
 - Les journées enregistrées avec l'ancien format (un module `seance`) restent comptées grâce à `seances_anciennes`, avec la même formule.
 
@@ -113,6 +114,7 @@ Onglet Bilan → **Semaine** : le verdict (déficit ou surplus total, solde moye
 - Les repères santé portent sur les jours terminés et remplis, sans aujourd'hui. Ils jugent l'assiette, pas la santé : seuls une prise de sang et un médecin confirment un manque.
 - Les jours passés viennent de l'archive faite à minuit. Les copies faites par une remise à zéro manuelle ne comptent pas. Aujourd'hui vient de la journée en cours.
 - La dépense est une estimation (Cunningham × facteur sédentaire FAO + énergie active de l'app Santé + salle) ; la masse grasse utilisée est le réglage actuel pour tous les jours.
+- Les calculs gardent les valeurs complètes, seul l'affichage est arrondi : additionner les jours à la main peut donner 1 à 3 kcal d'écart avec le total.
 
 **Exporter la semaine (Excel)** crée `bilan-semaine-AAAA-MM-JJ.csv` (date du lundi) : UTF-8 avec BOM, séparateur `;`, virgule décimale, pour s'ouvrir directement dans Excel en français. Sur l'iPhone, le menu de partage s'ouvre : « Enregistrer dans Fichiers », Excel ou Numbers. Ailleurs, le fichier est téléchargé. Le dimanche, le Bilan de la semaine le rappelle.
 

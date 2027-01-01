@@ -78,7 +78,7 @@ export function indexAliments(foods) {
 // ---------- Dépense ----------
 
 // Dépense du jour (kcal) ou null sans poids. activite = donnees/activite.json.
-// jour = { sante, exercices: [ids], km et seance (anciens formats) } ; poids en kg ; mg = masse grasse en %.
+// jour = { sante, exercices: [ids], series: { id: nombre }, km et seance (anciens formats) } ; poids en kg ; mg = masse grasse en %.
 // sante : énergie active de l'app Santé (kcal, sans le repos). Une journée notée en km avant ce champ garde sa marche calculée.
 export function depense(activite, poids, mg, jour) {
   if (!(poids > 0)) return null;
@@ -109,20 +109,24 @@ export function seance(activite, id) {
   return { ...s, series, minutes: minutesPourSeries(activite, series) };
 }
 
-// Salle du jour : exercices cochés (ids inconnus ignorés) plus, pour une journée à l'ancien format, le module « seance ».
+// Salle du jour : exercices cochés (ids inconnus ignorés) avec le nombre de séries choisi, ou le nombre habituel pour une
+// journée d'avant ce choix ; plus, pour une journée à l'ancien format, le module « seance ».
 export function salleDuJour(activite, jour) {
-  const exercices = (jour.exercices || []).map((id) => activite.exercices.find((e) => e.id === id)).filter(Boolean);
+  const connus = (jour.exercices || []).map((id) => activite.exercices.find((e) => e.id === id)).filter(Boolean);
+  const exercices = connus.map((e) => ({ ...e, series: jour.series?.[e.id] ?? e.series }));
   const ancienne = seance(activite, jour.seance);
   const series = exercices.reduce((n, e) => n + e.series, 0) + (ancienne ? ancienne.series : 0);
   return { exercices, ancienne, series, minutes: minutesPourSeries(activite, series) };
 }
+
+export const nbSeries = (n) => `${n} série${n > 1 ? "s" : ""}`;
 
 // Libellé court de la salle pour le CSV : « Développé couché, Pec fly (5 séries) » ou « Jambes (10 séries) ».
 export function libelleSalle(activite, jour) {
   const s = salleDuJour(activite, jour);
   if (!s.series) return "";
   const noms = [...s.exercices.map((e) => e.nom.replace(/ \(.*\)$/, "")), ...(s.ancienne ? [s.ancienne.nom] : [])];
-  return `${noms.join(", ")} (${s.series} séries)`;
+  return `${noms.join(", ")} (${nbSeries(s.series)})`;
 }
 
 // ---------- Références ----------

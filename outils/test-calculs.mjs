@@ -95,6 +95,12 @@ const salle = (jour) => C.depense(activite, 80, 15, { km: 0, ...jour }).salle;
 verif(proche(salle({ exercices: ["leg_extension", "leg_curl", "adducteurs"] }), 96), "jambes : 10 séries = 96 kcal");
 verif(proche(salle({ exercices: ["leg_curl", "inconnu", "pec_fly"] }), 57.6), "id inconnu ignoré : leg curl 3 + pec fly 3 = 6 séries = 57,6 kcal");
 verif(salle({ exercices: [] }) === 0 && salle({}) === 0, "aucun exercice : 0");
+// Nombre de séries choisi, de 1 à 4 (habituel : développé couché 2, pec fly 3). 4 + 4 = 8 séries → 76,8 kcal, 40 min.
+const choisi = { exercices: ["developpe_couche", "pec_fly"], series: { developpe_couche: 4, pec_fly: 4 } };
+verif(proche(salle(choisi), 76.8) && C.depense(activite, 80, 15, choisi).minutesSalle === 40 && C.libelleSalle(activite, choisi) === "Développé couché, Pec fly (8 séries)", "séries choisies 4 + 4 : 76,8 kcal, 40 min");
+verif(proche(salle({ ...choisi, series: { pec_fly: 1 } }), 28.8) && proche(salle({ ...choisi, series: undefined }), 48), "sans nombre noté (journée d'avant) : le nombre habituel");
+const une = { exercices: ["pec_fly"], series: { pec_fly: 1, leg_curl: 4 } };
+verif(proche(salle(une), 9.6) && C.libelleSalle(activite, une) === "Pec fly (1 série)", "un nombre gardé pour un exercice décoché ne compte pas ; « 1 série » au singulier");
 // Ancien format (activite.seance) : modules de seances_anciennes, même formule.
 // Pecs + épaules 12 séries → 115,2 kcal ; dos + épaules 12 → 115,2 ; jambes 10 → 96 ; jambes + épaules 16 → 153,6.
 verif(proche(salle({ seance: "pecs_epaules" }), 115.2) && proche(salle({ seance: "dos_epaules" }), 115.2) && proche(salle({ seance: "jambes" }), 96) && proche(salle({ seance: "jambes_epaules" }), 153.6), "ancien format « seance » : 115,2, 115,2, 96 et 153,6 kcal");
@@ -303,6 +309,10 @@ console.log("\nBilan de la semaine");
   verif(b.poids.debut.kg === 80 && b.poids.fin === null && b.poids.difference === null, "poids : début 80 kg, fin attendue lundi prochain");
   verif(C.verdictSemaine(b) === "Déficit de 5 539 kcal sur la semaine (2 jours remplis)", "verdict (jours terminés) : déficit de 5 539 kcal", C.verdictSemaine(b));
   verif(C.verdictAvecAujourdhui(b) === "Avec aujourd'hui (en cours) : déficit de 8 140 kcal (3 jours)", "verdict avec aujourd'hui : déficit de 8 140 kcal", C.verdictAvecAujourdhui(b));
+  // Séries choisies, gardées dans l'archive : pec fly 1 au lieu de 3 → 9,6 kcal ; 134 − (2681,5833 + 9,6) = −2557,1833.
+  const archive = { jour: "2026-11-03", motif: "minuit", journal: oeufs(2), activite: { sante: 0, exercices: ["pec_fly"], series: { pec_fly: 1 } } };
+  const ch = C.bilanSemaine({ lundi: "2026-11-02", aujourdhui: "2026-11-05", etat, historique: [archive], foods, activite }).jours[1];
+  verif(proche(ch.solde, -2557.1833333333334) && ch.salle === "Pec fly (1 série)", "jour passé : la dépense garde les séries choisies ce jour-là", JSON.stringify(ch.solde));
   // Semaine précédente : le samedi 31 a un journal mais aucune pesée à cette date ou avant → dépense inconnue, non compté.
   const b0 = C.bilanSemaine({ lundi: "2026-10-26", aujourdhui: "2026-11-05", etat, historique, foods, activite });
   verif(b0.jours[5].etat === "dépense inconnue" && b0.totaux.jours === 0 && b0.totaux.solde === 0, "jour sans pesée : « dépense inconnue », non compté");
